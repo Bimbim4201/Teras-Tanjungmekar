@@ -1,0 +1,83 @@
+// Teras Tanjungmekar — skema database (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// Perangkat desa / pengelola yang boleh mengubah data.
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// Status ketersediaan QRIS pada usaha.
+enum StatusQris {
+  TERSEDIA
+  BELUM_ADA
+  DALAM_PENDATAAN
+}
+
+/// Kelengkapan data hasil survei KKN (dari website lama).
+enum StatusData {
+  LENGKAP
+  SEBAGIAN
+  PERLU_PENDATAAN
+}
+
+model MitraUMKM {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  namaUsaha        String
+  namaPemilik      String?
+  /// Disimpan format internasional tanpa "+" / spasi, mis. 6281977094893
+  noWhatsapp       String?
+  /// Teks bebas agar data lama tetap utuh, mis. "Tahun 2018", "5 tahun dibuka"
+  lamaBerdiri      String?
+  statusQris       StatusQris @default(DALAM_PENDATAAN)
+  /// Catatan distribusi / deskripsi usaha
+  catatan          String     @db.Text
+  fotoUsaha        String?
+  kategori         String
+  statusData       StatusData @default(PERLU_PENDATAAN)
+  tenagaKerja      String?
+  metodePembayaran String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  produk ProdukUMKM[]
+
+  @@index([kategori])
+  @@index([statusData])
+}
+
+model ProdukUMKM {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  namaProduk     String
+  /// Rupiah. Null jika "Hubungi Penjual" / belum didata.
+  harga          Int?
+  /// Mis. "Kemasan 25g Rp2.000 / Besar Rp25.000", "per papan"
+  keteranganHarga String?
+  deskripsi      String    @db.Text
+  fotoProduk     String?
+  /// Placeholder visual selama foto belum ada
+  emoji          String?
+  kategori       String
+  mitraId        String
+  mitra          MitraUMKM @relation(fields: [mitraId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([mitraId])
+  @@index([kategori])
+}
