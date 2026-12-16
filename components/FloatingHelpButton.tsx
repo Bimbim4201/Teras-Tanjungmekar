@@ -24,7 +24,7 @@ export default function FloatingHelpButton() {
                 Pusat Bantuan Warga
               </p>
               <p className="text-[11px] text-ink-muted">
-                Teras Tanjungmekar &bull; KKN 56
+                Admin Desa: Indri Anggraeni
               </p>
             </div>
             <button
@@ -39,16 +39,21 @@ export default function FloatingHelpButton() {
 
           <div className="space-y-2 text-xs">
             <a
-              href="https://wa.me/6281977094893?text=Halo%20Admin%20Teras%20Tanjungmekar%2C%20saya%20butuh%20bantuan%20terkait%20informasi%20UMKM%20Desa%20Tanjungmekar."
+              href="https://wa.me/62882002926372?text=Halo%20Indri%20Anggraeni%20(Admin%20Desa%20Tanjungmekar)%2C%20saya%20butuh%20bantuan%20terkait%20informasi%20UMKM%20di%20website%20Teras%20Tanjungmekar."
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-between p-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold transition-colors"
             >
-              <span className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4" />
-                <span>Chat WhatsApp Admin Desa</span>
+              <span className="flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span className="flex flex-col text-left leading-tight">
+                  <span>Chat WhatsApp Admin Desa</span>
+                  <span className="text-[10px] font-normal text-emerald-100">
+                    Indri Anggraeni (+62 882-0029-26372)
+                  </span>
+                </span>
               </span>
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
             </a>
 
             <Link
