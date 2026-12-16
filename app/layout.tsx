@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import FooterWrapper from '@/components/FooterWrapper';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -57,8 +59,10 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased bg-canvas text-ink min-h-screen flex flex-col selection:bg-primary-600 selection:text-white">
         <Navbar />
-        <main className="flex-1 animate-fade-up">{children}</main>
-        <Footer />
+        <main className="flex-1 animate-fade-in">{children}</main>
+        <Suspense fallback={<Footer />}>
+          <FooterWrapper />
+        </Suspense>
       </body>
     </html>
   );

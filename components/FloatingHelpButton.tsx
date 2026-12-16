@@ -1,96 +1,93 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { MessageSquare, X } from 'lucide-react';
-
-// Nomor WhatsApp perangkat desa / admin pengelola portal
-const ADMIN_WHATSAPP = '6281977094893';
-
-const helpOptions = [
-  {
-    label: 'Daftarkan usaha saya',
-    message:
-      'Halo Perangkat Desa Tanjungmekar, saya pelaku UMKM warga desa dan ingin mendaftarkan usaha saya ke website Teras Tanjungmekar.',
-  },
-  {
-    label: 'Ubah atau hapus data usaha saya',
-    message:
-      'Halo Perangkat Desa Tanjungmekar, saya ingin mengajukan perubahan atau penghapusan data usaha saya yang tampil di website Teras Tanjungmekar.',
-  },
-  {
-    label: 'Pertanyaan lain',
-    message:
-      'Halo Perangkat Desa Tanjungmekar, saya ingin bertanya terkait informasi UMKM di website Teras Tanjungmekar.',
-  },
-];
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  HelpCircle,
+  X,
+  MessageCircle,
+  Store,
+  ShoppingBag,
+  ArrowUpRight,
+} from 'lucide-react';
 
 export default function FloatingHelpButton() {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5"
-    >
-      {/* Menu Popover Bantuan */}
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
       {open && (
-        <div className="w-72 bg-surface rounded-2xl border border-line shadow-lift p-4 space-y-2.5 animate-in fade-in slide-in-from-bottom-2 duration-150">
-          <p className="text-xs text-ink-muted leading-relaxed pb-1 border-b border-line">
-            Pesan terkirim lewat WhatsApp ke perangkat desa.
-          </p>
+        <div className="w-72 sm:w-80 rounded-2xl bg-surface border border-line shadow-lift p-4 space-y-3 animate-modal-in">
+          <div className="flex items-center justify-between border-b border-line pb-2.5">
+            <div>
+              <p className="font-display font-bold text-sm text-ink">
+                Pusat Bantuan Warga
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                Teras Tanjungmekar &bull; KKN 56
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Tutup bantuan"
+              className="p-1 rounded-lg text-ink-muted hover:bg-cream-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-          <div className="flex flex-col divide-y divide-line">
-            {helpOptions.map((item) => {
-              const waHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                item.message
-              )}`;
+          <div className="space-y-2 text-xs">
+            <a
+              href="https://wa.me/6281977094893?text=Halo%20Admin%20Teras%20Tanjungmekar%2C%20saya%20butuh%20bantuan%20terkait%20informasi%20UMKM%20Desa%20Tanjungmekar."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <MessageCircle className="w-4 h-4" />
+                <span>Chat WhatsApp Admin Desa</span>
+              </span>
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
 
-              return (
-                <a
-                  key={item.label}
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
-                  className="py-2.5 px-2 -mx-2 rounded-lg text-xs sm:text-sm font-semibold text-ink hover:bg-cream-100 hover:text-primary-700 transition-colors"
-                >
-                  {item.label}
-                </a>
-              );
-            })}
+            <Link
+              href="/produk"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-line text-ink font-medium transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-primary-700" />
+                <span>Cara Pesan Produk UMKM</span>
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
+            </Link>
+
+            <Link
+              href="/mitra"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-line text-ink font-medium transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Store className="w-4 h-4 text-bumi-600" />
+                <span>Daftarkan Usaha Baru</span>
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
+            </Link>
           </div>
         </div>
       )}
 
-      {/* Tombol Utama "Butuh Bantuan?" */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-label="Butuh Bantuan?"
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-wa-600 hover:bg-wa-700 text-white text-xs sm:text-sm font-bold shadow-lift transition-transform hover:scale-105 cursor-pointer"
+        onClick={() => setOpen(!open)}
+        aria-label="Butuh Bantuan"
+        className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-primary-900/30 ring-2 ring-white dark:ring-emerald-300/40 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
       >
         {open ? (
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4 shrink-0" />
         ) : (
-          <MessageSquare className="w-4 h-4 fill-white/20" />
+          <HelpCircle className="w-4 h-4 shrink-0" />
         )}
         <span>Butuh Bantuan?</span>
       </button>

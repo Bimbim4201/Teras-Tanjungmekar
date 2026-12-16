@@ -201,36 +201,35 @@ export default function ProfilDesaPage() {
             </div>
           </div>
 
-          <div className="bg-[#14231B] text-white rounded-2xl border border-primary-900 p-6 space-y-4">
-            <h3 className="font-display font-bold text-base text-gold-300">
+          <div className="bg-surface rounded-2xl border border-line p-6 space-y-4">
+            <h3 className="font-display font-bold text-base text-ink">
               Sarana Industri &amp; Ekonomi
             </h3>
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <p className="font-display font-bold text-2xl text-white">10</p>
-                <p className="text-[11px] text-white/70 mt-0.5">
+              <div className="p-3 rounded-xl bg-cream-50 border border-line">
+                <p className="font-display font-bold text-2xl text-ink">10</p>
+                <p className="text-[11px] text-ink-muted mt-0.5">
                   Home Industri
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <p className="font-display font-bold text-2xl text-primary-400">
+              <div className="p-3 rounded-xl bg-cream-50 border border-line">
+                <p className="font-display font-bold text-2xl text-primary-700">
                   3
                 </p>
-                <p className="text-[11px] text-white/70 mt-0.5">
+                <p className="text-[11px] text-ink-muted mt-0.5">
                   Perusahaan Kecil
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <p className="font-display font-bold text-2xl text-langit-300">
+              <div className="p-3 rounded-xl bg-cream-50 border border-line">
+                <p className="font-display font-bold text-2xl text-bumi-600">
                   1
                 </p>
-                <p className="text-[11px] text-white/70 mt-0.5">Layanan Bank</p>
+                <p className="text-[11px] text-ink-muted mt-0.5">Layanan Bank</p>
               </div>
             </div>
           </div>
         </div>
       </div>
-
       {/* Pembagian Administrasi */}
       <section className="space-y-4">
         <h2 className="font-display font-bold text-xl text-ink">
