@@ -1,5 +1,3 @@
-// Teras Tanjungmekar — skema database (PostgreSQL)
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,74 +8,67 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-/// Perangkat desa / pengelola yang boleh mengubah data.
-model Admin {
-  id           String   @id @default(cuid())
-  username     String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-}
-
-/// Status ketersediaan QRIS pada usaha.
 enum StatusQris {
   TERSEDIA
   BELUM_ADA
   DALAM_PENDATAAN
 }
 
-/// Kelengkapan data hasil survei KKN (dari website lama).
 enum StatusData {
   LENGKAP
   SEBAGIAN
   PERLU_PENDATAAN
 }
 
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model MitraUMKM {
-  id               String     @id @default(cuid())
-  slug             String     @unique
+  id               String       @id @default(cuid())
+  slug             String       @unique
   namaUsaha        String
   namaPemilik      String?
-  /// Disimpan format internasional tanpa "+" / spasi, mis. 6281977094893
   noWhatsapp       String?
-  /// Teks bebas agar data lama tetap utuh, mis. "Tahun 2018", "5 tahun dibuka"
   lamaBerdiri      String?
-  statusQris       StatusQris @default(DALAM_PENDATAAN)
-  /// Catatan distribusi / deskripsi usaha
-  catatan          String     @db.Text
+  statusQris       StatusQris   @default(DALAM_PENDATAAN)
+  catatan          String
   fotoUsaha        String?
   kategori         String
-  statusData       StatusData @default(PERLU_PENDATAAN)
+  statusData       StatusData   @default(LENGKAP)
   tenagaKerja      String?
   metodePembayaran String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-
-  produk ProdukUMKM[]
-
-  @@index([kategori])
-  @@index([statusData])
+  produk           ProdukUMKM[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 }
 
 model ProdukUMKM {
-  id             String    @id @default(cuid())
-  slug           String    @unique
-  namaProduk     String
-  /// Rupiah. Null jika "Hubungi Penjual" / belum didata.
-  harga          Int?
-  /// Mis. "Kemasan 25g Rp2.000 / Besar Rp25.000", "per papan"
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  namaProduk      String
+  harga           Int?
   keteranganHarga String?
-  deskripsi      String    @db.Text
-  fotoProduk     String?
-  /// Placeholder visual selama foto belum ada
-  emoji          String?
-  kategori       String
-  mitraId        String
-  mitra          MitraUMKM @relation(fields: [mitraId], references: [id], onDelete: Cascade)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  deskripsi       String
+  fotoProduk      String?
+  emoji           String?
+  kategori        String
+  mitraId         String
+  mitra           MitraUMKM @relation(fields: [mitraId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
 
-  @@index([mitraId])
-  @@index([kategori])
+model PerangkatDesa {
+  id        String   @id @default(cuid())
+  jabatan   String
+  nama      String
+  urutan    Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

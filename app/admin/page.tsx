@@ -1,13 +1,40 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import AdminDashboardClient from '@/components/AdminDashboardClient';
 
+const defaultPerangkatDesa = [
+  { jabatan: 'Kepala Desa', nama: 'Ade Lukmanul Hakim, A.Md', urutan: 1 },
+  { jabatan: 'Sekretaris Desa', nama: 'Rina Yulianti', urutan: 2 },
+  { jabatan: 'Kaur TU & Umum', nama: 'Wina Nurfauziah', urutan: 3 },
+  { jabatan: 'Kaur Keuangan', nama: 'Wita Setiawati', urutan: 4 },
+  { jabatan: 'Kaur Perencanaan', nama: 'Tia Olistya', urutan: 5 },
+  { jabatan: 'Kasi Pemerintahan', nama: 'Wartiwan', urutan: 6 },
+  { jabatan: 'Kasi Kesejahteraan', nama: "Umar As'ari", urutan: 7 },
+  { jabatan: 'Kasi Pelayanan', nama: 'Jamaludin Latif', urutan: 8 },
+];
+
 async function AdminContent() {
+  await connection();
   const session = await getAdminSession();
+
   if (!session) {
     redirect('/login');
+  }
+
+  let perangkatList = await prisma.perangkatDesa.findMany({
+    orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  if (perangkatList.length === 0) {
+    await prisma.perangkatDesa.createMany({
+      data: defaultPerangkatDesa,
+    });
+    perangkatList = await prisma.perangkatDesa.findMany({
+      orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
+    });
   }
 
   const [mitraList, produkList] = await Promise.all([
@@ -29,9 +56,10 @@ async function AdminContent() {
 
   return (
     <AdminDashboardClient
-      admin={{ name: session.name, username: session.username }}
+      adminName={session.name}
       initialMitra={mitraList}
       initialProduk={produkList}
+      initialPerangkat={perangkatList}
     />
   );
 }
@@ -40,7 +68,7 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-background text-sm text-ink-muted">
+        <div className="min-h-screen flex items-center justify-center text-sm text-ink-muted">
           Memuat dashboard perangkat desa...
         </div>
       }

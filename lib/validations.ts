@@ -57,6 +57,12 @@ export const produkSchema = z.object({
   mitraId: z.string().trim().min(1, 'Mitra UMKM wajib dipilih'),
 });
 
+export const perangkatDesaSchema = z.object({
+  jabatan: z.string().trim().min(2, 'Jabatan wajib diisi'),
+  nama: z.string().trim().min(2, 'Nama pejabat wajib diisi'),
+  urutan: z.coerce.number().int().min(1).default(1),
+});
+
 export function generateSlug(text: string): string {
   const base = text
     .toLowerCase()

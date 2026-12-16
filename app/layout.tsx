@@ -1,58 +1,64 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { prisma } from '@/lib/prisma';
 
-const inter = Inter({
+const outfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
+  variable: '--font-outfit',
+  weight: ['500', '600', '700', '800'],
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-jakarta',
-  display: 'swap',
+  variable: '--font-plus-jakarta',
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
-  title: 'Teras Tanjungmekar — Portal Digital & Katalog UMKM Desa',
+  title: 'Teras Tanjungmekar — Portal Digital UMKM & Desa Tanjungmekar',
   description:
-    'Dari Desa Tanjungmekar untuk Ekonomi Mandiri — Platform Informasi Desa, Etalase Produk Lokal, & Direktori UMKM Binaan KKN 56 Kecamatan Jamanis, Tasikmalaya.',
+    'Etalase digital produk lokal, direktori mitra UMKM, profil desa, dan literasi digital Desa Tanjungmekar, Kecamatan Jamanis, Kabupaten Tasikmalaya.',
   icons: {
-    icon: '/logo.jpeg',
-    apple: '/logo.jpeg',
+    icon: [{ url: '/logo.jpeg', type: 'image/jpeg' }],
+    shortcut: ['/logo.jpeg'],
+    apple: [{ url: '/logo.jpeg' }],
   },
 };
 
-async function DynamicFooter() {
-  try {
-    const [totalMitra, totalProduk] = await Promise.all([
-      prisma.mitraUMKM.count(),
-      prisma.produkUMKM.count(),
-    ]);
-    return <Footer totalMitra={totalMitra} totalProduk={totalProduk} />;
-  } catch {
-    return <Footer />;
-  }
-}
-
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="id" className={`${inter.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen flex flex-col bg-background text-ink">
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${outfit.variable} ${plusJakarta.variable}`}
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var saved = localStorage.getItem('teras-theme');
+                  var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                  if (saved === 'dark' || (!saved && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
+      <body className="font-sans antialiased bg-canvas text-ink min-h-screen flex flex-col selection:bg-primary-600 selection:text-white">
         <Navbar />
-        <main className="flex-1">{children}</main>
-        <Suspense fallback={<Footer />}>
-          <DynamicFooter />
-        </Suspense>
+        <main className="flex-1 animate-fade-up">{children}</main>
+        <Footer />
       </body>
     </html>
   );

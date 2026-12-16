@@ -6,19 +6,21 @@ import Link from 'next/link';
 import {
   Store,
   ShoppingBag,
+  Users,
   Plus,
   Pencil,
   Trash2,
+  Search,
   LogOut,
   ExternalLink,
-  Search,
   X,
   QrCode,
-  AlertCircle,
-  CheckCircle2,
+  Image as ImageIcon,
 } from 'lucide-react';
+import ImageUploader from './ImageUploader';
+import ThemeToggle from './ThemeToggle';
 
-export interface AdminMitra {
+export interface AdminMitraItem {
   id: string;
   slug: string;
   namaUsaha: string;
@@ -34,7 +36,7 @@ export interface AdminMitra {
   metodePembayaran: string | null;
 }
 
-export interface AdminProduk {
+export interface AdminProdukItem {
   id: string;
   slug: string;
   namaProduk: string;
@@ -51,122 +53,130 @@ export interface AdminProduk {
   };
 }
 
-interface Props {
-  admin: { name: string; username: string };
-  initialMitra: AdminMitra[];
-  initialProduk: AdminProduk[];
+export interface AdminPerangkatItem {
+  id: string;
+  jabatan: string;
+  nama: string;
+  urutan: number;
 }
 
-function formatRupiah(angka: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(angka);
+interface Props {
+  adminName: string;
+  initialMitra: AdminMitraItem[];
+  initialProduk: AdminProdukItem[];
+  initialPerangkat: AdminPerangkatItem[];
 }
 
 export default function AdminDashboardClient({
-  admin,
+  adminName,
   initialMitra,
   initialProduk,
+  initialPerangkat,
 }: Props) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'MITRA' | 'PRODUK'>('MITRA');
-  const [mitraList, setMitraList] = useState<AdminMitra[]>(initialMitra);
-  const [produkList, setProdukList] = useState<AdminProduk[]>(initialProduk);
+  const [activeTab, setActiveTab] = useState<'mitra' | 'produk' | 'perangkat'>(
+    'mitra'
+  );
   const [search, setSearch] = useState('');
+  const [mitraList, setMitraList] = useState<AdminMitraItem[]>(initialMitra);
+  const [produkList, setProdukList] =
+    useState<AdminProdukItem[]>(initialProduk);
+  const [perangkatList, setPerangkatList] =
+    useState<AdminPerangkatItem[]>(initialPerangkat);
 
-  // Notifikasi Feedback
-  const [toast, setToast] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // Modal State Mitra
+  // State Modal Mitra
   const [mitraModalOpen, setMitraModalOpen] = useState(false);
-  const [editingMitra, setEditingMitra] = useState<AdminMitra | null>(null);
+  const [editingMitra, setEditingMitra] = useState<AdminMitraItem | null>(null);
   const [mitraForm, setMitraForm] = useState({
     namaUsaha: '',
     namaPemilik: '',
     noWhatsapp: '',
+    kategori: 'Makanan & Camilan',
     lamaBerdiri: '',
-    statusQris: 'DALAM_PENDATAAN' as 'TERSEDIA' | 'BELUM_ADA' | 'DALAM_PENDATAAN',
-    catatan: '',
-    fotoUsaha: '',
-    kategori: 'Kuliner & Olahan',
-    statusData: 'LENGKAP' as 'LENGKAP' | 'SEBAGIAN' | 'PERLU_PENDATAAN',
     tenagaKerja: '',
+    statusQris: 'DALAM_PENDATAAN' as
+      | 'TERSEDIA'
+      | 'BELUM_ADA'
+      | 'DALAM_PENDATAAN',
     metodePembayaran: '',
+    statusData: 'LENGKAP' as 'LENGKAP' | 'SEBAGIAN' | 'PERLU_PENDATAAN',
+    fotoUsaha: '',
+    catatan: '',
   });
 
-  // Modal State Produk
+  // State Modal Produk
   const [produkModalOpen, setProdukModalOpen] = useState(false);
-  const [editingProduk, setEditingProduk] = useState<AdminProduk | null>(null);
+  const [editingProduk, setEditingProduk] = useState<AdminProdukItem | null>(
+    null
+  );
   const [produkForm, setProdukForm] = useState({
+    mitraId: initialMitra[0]?.id || '',
     namaProduk: '',
     harga: '',
     keteranganHarga: '',
-    deskripsi: '',
-    fotoProduk: '',
-    emoji: '🛍️',
     kategori: 'Makanan & Camilan',
-    mitraId: initialMitra[0]?.id || '',
+    fotoProduk: '',
+    deskripsi: '',
   });
 
-  const [submitting, setSubmitting] = useState(false);
+  // State Modal Perangkat Desa
+  const [perangkatModalOpen, setPerangkatModalOpen] = useState(false);
+  const [editingPerangkat, setEditingPerangkat] =
+    useState<AdminPerangkatItem | null>(null);
+  const [perangkatForm, setPerangkatForm] = useState({
+    jabatan: '',
+    nama: '',
+    urutan: '1',
+  });
 
-  function showToast(type: 'success' | 'error', text: string) {
-    setToast({ type, text });
-    setTimeout(() => setToast(null), 4000);
-  }
-
-  async function handleLogout() {
+  const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
     router.refresh();
-  }
+  };
 
-  // ================= CRUD MITRA UMKM =================
-  function openCreateMitra() {
+  // --- HANDLER MITRA ---
+  const openAddMitra = () => {
     setEditingMitra(null);
     setMitraForm({
       namaUsaha: '',
       namaPemilik: '',
       noWhatsapp: '',
+      kategori: 'Makanan & Camilan',
       lamaBerdiri: '',
-      statusQris: 'DALAM_PENDATAAN',
-      catatan: '',
-      fotoUsaha: '',
-      kategori: 'Kuliner & Olahan',
-      statusData: 'LENGKAP',
       tenagaKerja: '',
+      statusQris: 'DALAM_PENDATAAN',
       metodePembayaran: '',
+      statusData: 'LENGKAP',
+      fotoUsaha: '',
+      catatan: '',
     });
     setMitraModalOpen(true);
-  }
+  };
 
-  function openEditMitra(m: AdminMitra) {
+  const openEditMitra = (m: AdminMitraItem) => {
     setEditingMitra(m);
     setMitraForm({
       namaUsaha: m.namaUsaha,
       namaPemilik: m.namaPemilik || '',
       noWhatsapp: m.noWhatsapp || '',
-      lamaBerdiri: m.lamaBerdiri || '',
-      statusQris: m.statusQris,
-      catatan: m.catatan,
-      fotoUsaha: m.fotoUsaha || '',
       kategori: m.kategori,
-      statusData: m.statusData,
+      lamaBerdiri: m.lamaBerdiri || '',
       tenagaKerja: m.tenagaKerja || '',
+      statusQris: m.statusQris,
       metodePembayaran: m.metodePembayaran || '',
+      statusData: m.statusData,
+      fotoUsaha: m.fotoUsaha || '',
+      catatan: m.catatan,
     });
     setMitraModalOpen(true);
-  }
+  };
 
-  async function handleSaveMitra(e: React.FormEvent) {
+  const saveMitra = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
-
+    setSaving(true);
     try {
       const url = editingMitra
         ? `/api/mitra/${editingMitra.id}`
@@ -178,217 +188,235 @@ export default function AdminDashboardClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mitraForm),
       });
-
-      const result = await res.json();
+      const json = await res.json();
       if (!res.ok) {
-        showToast('error', result.error || 'Gagal menyimpan data mitra.');
-        setSubmitting(false);
+        alert(json.error || 'Gagal menyimpan data mitra.');
         return;
       }
 
       if (editingMitra) {
         setMitraList((prev) =>
-          prev.map((item) => (item.id === editingMitra.id ? result.data : item))
+          prev.map((item) => (item.id === editingMitra.id ? json.data : item))
         );
-        // Perbarui nama usaha pada daftar produk terkait
-        setProdukList((prev) =>
-          prev.map((p) =>
-            p.mitraId === editingMitra.id
-              ? { ...p, mitra: { id: result.data.id, namaUsaha: result.data.namaUsaha } }
-              : p
-          )
-        );
-        showToast('success', 'Data mitra UMKM berhasil diperbarui.');
       } else {
-        setMitraList((prev) => [result.data, ...prev]);
-        showToast('success', 'Mitra UMKM baru berhasil ditambahkan.');
+        setMitraList((prev) => [json.data, ...prev]);
       }
-
       setMitraModalOpen(false);
       router.refresh();
-    } catch {
-      showToast('error', 'Terjadi kesalahan jaringan.');
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
-  }
+  };
 
-  async function handleDeleteMitra(mitra: AdminMitra) {
-    const confirmed = window.confirm(
-      `Yakin ingin menghapus mitra "${mitra.namaUsaha}"? Semua produk milik mitra ini juga akan ikut terhapus.`
-    );
-    if (!confirmed) return;
-
-    try {
-      const res = await fetch(`/api/mitra/${mitra.id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const data = await res.json();
-        showToast('error', data.error || 'Gagal menghapus mitra.');
-        return;
-      }
-
-      setMitraList((prev) => prev.filter((item) => item.id !== mitra.id));
-      setProdukList((prev) => prev.filter((p) => p.mitraId !== mitra.id));
-      showToast('success', `Mitra "${mitra.namaUsaha}" berhasil dihapus.`);
+  const deleteMitra = async (id: string, nama: string) => {
+    if (!confirm(`Hapus mitra "${nama}" beserta seluruh produknya?`)) return;
+    const res = await fetch(`/api/mitra/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setMitraList((prev) => prev.filter((m) => m.id !== id));
+      setProdukList((prev) => prev.filter((p) => p.mitraId !== id));
       router.refresh();
-    } catch {
-      showToast('error', 'Terjadi kesalahan saat menghapus data.');
     }
-  }
+  };
 
-  // ================= CRUD PRODUK UMKM =================
-  function openCreateProduk() {
-    if (mitraList.length === 0) {
-      showToast('error', 'Tambahkan minimal 1 Mitra UMKM terlebih dahulu.');
-      return;
-    }
+  // --- HANDLER PRODUK ---
+  const openAddProduk = () => {
     setEditingProduk(null);
     setProdukForm({
+      mitraId: mitraList[0]?.id || '',
       namaProduk: '',
       harga: '',
       keteranganHarga: '',
-      deskripsi: '',
-      fotoProduk: '',
-      emoji: '🛍️',
       kategori: 'Makanan & Camilan',
-      mitraId: mitraList[0].id,
+      fotoProduk: '',
+      deskripsi: '',
     });
     setProdukModalOpen(true);
-  }
+  };
 
-  function openEditProduk(p: AdminProduk) {
+  const openEditProduk = (p: AdminProdukItem) => {
     setEditingProduk(p);
     setProdukForm({
+      mitraId: p.mitraId,
       namaProduk: p.namaProduk,
       harga: p.harga !== null ? String(p.harga) : '',
       keteranganHarga: p.keteranganHarga || '',
-      deskripsi: p.deskripsi,
-      fotoProduk: p.fotoProduk || '',
-      emoji: p.emoji || '🛍️',
       kategori: p.kategori,
-      mitraId: p.mitraId,
+      fotoProduk: p.fotoProduk || '',
+      deskripsi: p.deskripsi,
     });
     setProdukModalOpen(true);
-  }
+  };
 
-  async function handleSaveProduk(e: React.FormEvent) {
+  const saveProduk = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
-
+    setSaving(true);
     try {
+      const payload = {
+        ...produkForm,
+        harga: produkForm.harga.trim() === '' ? null : Number(produkForm.harga),
+      };
       const url = editingProduk
         ? `/api/produk/${editingProduk.id}`
         : '/api/produk';
       const method = editingProduk ? 'PUT' : 'POST';
-
-      const payload = {
-        ...produkForm,
-        harga: produkForm.harga === '' ? null : Number(produkForm.harga),
-      };
 
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-
-      const result = await res.json();
+      const json = await res.json();
       if (!res.ok) {
-        showToast('error', result.error || 'Gagal menyimpan produk.');
-        setSubmitting(false);
+        alert(json.error || 'Gagal menyimpan produk.');
         return;
       }
 
       if (editingProduk) {
         setProdukList((prev) =>
-          prev.map((item) => (item.id === editingProduk.id ? result.data : item))
+          prev.map((item) => (item.id === editingProduk.id ? json.data : item))
         );
-        showToast('success', 'Data produk berhasil diperbarui.');
       } else {
-        setProdukList((prev) => [result.data, ...prev]);
-        showToast('success', 'Produk baru berhasil ditambahkan.');
+        setProdukList((prev) => [json.data, ...prev]);
       }
-
       setProdukModalOpen(false);
       router.refresh();
-    } catch {
-      showToast('error', 'Terjadi kesalahan jaringan.');
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
-  }
+  };
 
-  async function handleDeleteProduk(produk: AdminProduk) {
-    const confirmed = window.confirm(
-      `Yakin ingin menghapus produk "${produk.namaProduk}"?`
-    );
-    if (!confirmed) return;
+  const deleteProduk = async (id: string, nama: string) => {
+    if (!confirm(`Hapus produk "${nama}"?`)) return;
+    const res = await fetch(`/api/produk/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setProdukList((prev) => prev.filter((p) => p.id !== id));
+      router.refresh();
+    }
+  };
 
+  // --- HANDLER PERANGKAT DESA ---
+  const openAddPerangkat = () => {
+    setEditingPerangkat(null);
+    setPerangkatForm({
+      jabatan: '',
+      nama: '',
+      urutan: String(perangkatList.length + 1),
+    });
+    setPerangkatModalOpen(true);
+  };
+
+  const openEditPerangkat = (item: AdminPerangkatItem) => {
+    setEditingPerangkat(item);
+    setPerangkatForm({
+      jabatan: item.jabatan,
+      nama: item.nama,
+      urutan: String(item.urutan),
+    });
+    setPerangkatModalOpen(true);
+  };
+
+  const savePerangkat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
     try {
-      const res = await fetch(`/api/produk/${produk.id}`, { method: 'DELETE' });
+      const url = editingPerangkat
+        ? `/api/perangkat-desa/${editingPerangkat.id}`
+        : '/api/perangkat-desa';
+      const method = editingPerangkat ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jabatan: perangkatForm.jabatan,
+          nama: perangkatForm.nama,
+          urutan: Number(perangkatForm.urutan) || 1,
+        }),
+      });
+      const json = await res.json();
       if (!res.ok) {
-        const data = await res.json();
-        showToast('error', data.error || 'Gagal menghapus produk.');
+        alert(json.error || 'Gagal menyimpan data perangkat desa.');
         return;
       }
 
-      setProdukList((prev) => prev.filter((item) => item.id !== produk.id));
-      showToast('success', `Produk "${produk.namaProduk}" berhasil dihapus.`);
+      if (editingPerangkat) {
+        setPerangkatList((prev) =>
+          prev
+            .map((item) =>
+              item.id === editingPerangkat.id ? json.data : item
+            )
+            .sort((a, b) => a.urutan - b.urutan)
+        );
+      } else {
+        setPerangkatList((prev) =>
+          [...prev, json.data].sort((a, b) => a.urutan - b.urutan)
+        );
+      }
+      setPerangkatModalOpen(false);
       router.refresh();
-    } catch {
-      showToast('error', 'Terjadi kesalahan saat menghapus produk.');
+    } finally {
+      setSaving(false);
     }
-  }
+  };
 
-  // Filter Pencarian
-  const filteredMitra = mitraList.filter((m) => {
-    const q = search.toLowerCase();
-    return (
-      !q ||
+  const deletePerangkat = async (id: string, nama: string) => {
+    if (!confirm(`Hapus perangkat desa "${nama}"?`)) return;
+    const res = await fetch(`/api/perangkat-desa/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setPerangkatList((prev) => prev.filter((item) => item.id !== id));
+      router.refresh();
+    }
+  };
+
+  const q = search.toLowerCase();
+  const filteredMitra = mitraList.filter(
+    (m) =>
       m.namaUsaha.toLowerCase().includes(q) ||
       (m.namaPemilik && m.namaPemilik.toLowerCase().includes(q)) ||
       m.kategori.toLowerCase().includes(q)
-    );
-  });
-
-  const filteredProduk = produkList.filter((p) => {
-    const q = search.toLowerCase();
-    return (
-      !q ||
+  );
+  const filteredProduk = produkList.filter(
+    (p) =>
       p.namaProduk.toLowerCase().includes(q) ||
       p.mitra.namaUsaha.toLowerCase().includes(q) ||
       p.kategori.toLowerCase().includes(q)
-    );
-  });
+  );
+  const filteredPerangkat = perangkatList.filter(
+    (item) =>
+      item.nama.toLowerCase().includes(q) ||
+      item.jabatan.toLowerCase().includes(q)
+  );
+
+  const qrisCount = mitraList.filter((m) => m.statusQris === 'TERSEDIA').length;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* TOP BAR ADMIN */}
+    <div className="min-h-screen bg-canvas text-ink pb-20">
+      {/* Header Admin */}
       <header className="bg-surface border-b border-line sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-line bg-cream-50">
+            <div className="w-9 h-9 rounded-lg overflow-hidden border border-line bg-white shrink-0">
               <img
                 src="/logo.jpeg"
                 alt="Logo"
-                className="w-full h-full object-cover object-center scale-125"
+                className="w-full h-full object-cover scale-125"
               />
             </div>
             <div>
-              <h1 className="font-display font-bold text-sm sm:text-base text-primary-700 leading-none">
+              <h1 className="font-display font-bold text-sm sm:text-base text-ink leading-tight">
                 Dashboard Perangkat Desa
               </h1>
-              <p className="text-[11px] text-ink-muted mt-1">
-                Masuk sebagai <strong className="text-ink">{admin.name}</strong>
+              <p className="text-[11px] text-ink-muted">
+                Masuk sebagai <strong className="text-ink">{adminName}</strong>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-ink-soft hover:bg-cream-100 border border-line transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-line bg-surface hover:bg-cream-100 text-xs font-semibold text-ink transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lihat Website</span>
@@ -396,7 +424,7 @@ export default function AdminDashboardClient({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-bumi-600 hover:bg-bumi-700 text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-bumi-700 hover:bg-bumi-800 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
@@ -405,96 +433,114 @@ export default function AdminDashboardClient({
         </div>
       </header>
 
-      {/* TOAST NOTIFICATION */}
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm">
-          <div
-            className={`px-4 py-3 rounded-xl shadow-lift border flex items-center gap-2.5 text-sm font-medium ${
-              toast.type === 'success'
-                ? 'bg-primary-700 text-white border-primary-800'
-                : 'bg-red-600 text-white border-red-700'
-            }`}
-          >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
-            )}
-            <span>{toast.text}</span>
-          </div>
-        </div>
-      )}
-
-      {/* KONTEN UTAMA DASHBOARD */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* Statistik Ringkas */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
+        {/* Ringkasan Statistik */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-surface rounded-card border border-line p-5 shadow-card">
-            <p className="text-xs font-medium text-ink-muted">Total Mitra UMKM</p>
-            <p className="font-display text-2xl font-bold text-ink mt-1">
+          <div className="bg-surface rounded-2xl border border-line p-5">
+            <p className="text-xs text-ink-muted">Total Mitra UMKM</p>
+            <p className="font-display font-bold text-2xl text-ink mt-1">
               {mitraList.length} Usaha
             </p>
           </div>
-          <div className="bg-surface rounded-card border border-line p-5 shadow-card">
-            <p className="text-xs font-medium text-ink-muted">Total Produk UMKM</p>
-            <p className="font-display text-2xl font-bold text-primary-700 mt-1">
+          <div className="bg-surface rounded-2xl border border-line p-5">
+            <p className="text-xs text-ink-muted">Total Produk UMKM</p>
+            <p className="font-display font-bold text-2xl text-primary-700 mt-1">
               {produkList.length} Item
             </p>
           </div>
-          <div className="bg-surface rounded-card border border-line p-5 shadow-card">
-            <p className="text-xs font-medium text-ink-muted">Mitra QRIS Aktif</p>
-            <p className="font-display text-2xl font-bold text-bumi-700 mt-1">
-              {mitraList.filter((m) => m.statusQris === 'TERSEDIA').length} Mitra
+          <div className="bg-surface rounded-2xl border border-line p-5">
+            <p className="text-xs text-ink-muted">Mitra QRIS Aktif</p>
+            <p className="font-display font-bold text-2xl text-bumi-600 mt-1">
+              {qrisCount} Mitra
             </p>
           </div>
         </div>
 
-        {/* Kontrol Tab, Pencarian & Tombol Tambah */}
-        <div className="bg-surface rounded-card border border-line p-4 sm:p-5 shadow-card space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="inline-flex p-1 rounded-xl bg-cream-100 border border-line self-start">
+        {/* Kontrol Tab & Pencarian */}
+        <div className="bg-surface rounded-2xl border border-line p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-cream-100 border border-line">
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('MITRA');
+                  setActiveTab('mitra');
                   setSearch('');
                 }}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeTab === 'MITRA'
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'mitra'
                     ? 'bg-primary-600 text-white shadow-xs'
                     : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                <Store className="w-4 h-4" />
+                <Store className="w-3.5 h-3.5" />
                 <span>Mitra UMKM ({mitraList.length})</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('PRODUK');
+                  setActiveTab('produk');
                   setSearch('');
                 }}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeTab === 'PRODUK'
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'produk'
                     ? 'bg-primary-600 text-white shadow-xs'
                     : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                <ShoppingBag className="w-4 h-4" />
+                <ShoppingBag className="w-3.5 h-3.5" />
                 <span>Produk UMKM ({produkList.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('perangkat');
+                  setSearch('');
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'perangkat'
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Perangkat Desa ({perangkatList.length})</span>
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={activeTab === 'MITRA' ? openCreateMitra : openCreateProduk}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>
-                {activeTab === 'MITRA' ? 'Tambah Mitra UMKM' : 'Tambah Produk UMKM'}
-              </span>
-            </button>
+            {activeTab === 'mitra' && (
+              <button
+                type="button"
+                onClick={openAddMitra}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tambah Mitra UMKM</span>
+              </button>
+            )}
+
+            {activeTab === 'produk' && (
+              <button
+                type="button"
+                onClick={openAddProduk}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tambah Produk UMKM</span>
+              </button>
+            )}
+
+            {activeTab === 'perangkat' && (
+              <button
+                type="button"
+                onClick={openAddPerangkat}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tambah Perangkat Desa</span>
+              </button>
+            )}
           </div>
 
           <div className="relative">
@@ -504,183 +550,271 @@ export default function AdminDashboardClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
-                activeTab === 'MITRA'
+                activeTab === 'mitra'
                   ? 'Cari nama usaha, pemilik, atau kategori...'
-                  : 'Cari nama produk atau nama mitra...'
+                  : activeTab === 'produk'
+                  ? 'Cari nama produk atau mitra usaha...'
+                  : 'Cari nama pejabat atau jabatan perangkat desa...'
               }
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream-50 border border-line text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-primary-600"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-primary-600"
             />
           </div>
         </div>
 
-        {/* TABEL DATA MITRA UMKM */}
-        {activeTab === 'MITRA' && (
-          <div className="bg-surface rounded-card border border-line shadow-card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-cream-100/80 border-b border-line text-xs font-bold uppercase tracking-wider text-ink-soft">
-                    <th className="py-3.5 px-4">Nama Usaha &amp; Pemilik</th>
-                    <th className="py-3.5 px-4">Kategori</th>
-                    <th className="py-3.5 px-4">WhatsApp</th>
-                    <th className="py-3.5 px-4">QRIS</th>
-                    <th className="py-3.5 px-4 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-sm">
-                  {filteredMitra.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="py-10 text-center text-ink-muted text-sm"
-                      >
-                        Tidak ada data mitra UMKM ditemukan.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredMitra.map((m) => (
-                      <tr key={m.id} className="hover:bg-cream-50/70">
-                        <td className="py-3.5 px-4">
+        {/* TAB 1: TABEL MITRA UMKM */}
+        {activeTab === 'mitra' && (
+          <div className="bg-surface rounded-2xl border border-line overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr className="border-b border-line bg-cream-50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="py-3.5 px-5">Usaha &amp; Foto</th>
+                  <th className="py-3.5 px-4">Kategori</th>
+                  <th className="py-3.5 px-4">Tenaga Kerja</th>
+                  <th className="py-3.5 px-4">QRIS</th>
+                  <th className="py-3.5 px-5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-xs sm:text-sm">
+                {filteredMitra.map((m) => (
+                  <tr
+                    key={m.id}
+                    className="hover:bg-cream-50/70 transition-colors"
+                  >
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3">
+                        {m.fotoUsaha ? (
+                          <img
+                            src={m.fotoUsaha}
+                            alt={m.namaUsaha}
+                            className="w-11 h-11 rounded-lg object-cover border border-line shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-lg bg-cream-100 border border-line flex items-center justify-center text-ink-faint shrink-0">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div>
                           <p className="font-semibold text-ink">{m.namaUsaha}</p>
                           <p className="text-xs text-ink-muted">
-                            {m.namaPemilik || 'Pemilik belum didata'}
-                            {m.lamaBerdiri ? ` • ${m.lamaBerdiri}` : ''}
+                            {m.namaPemilik || 'Pemilik belum didata'} &bull;{' '}
+                            {m.lamaBerdiri || 'Belum tercatat'}
                           </p>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-cream-100 text-bumi-800">
-                            {m.kategori}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-ink-soft">
-                          {m.noWhatsapp ? `+${m.noWhatsapp}` : '-'}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {m.statusQris === 'TERSEDIA' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gold-200 text-ink">
-                              <QrCode className="w-3 h-3 text-primary-700" />
-                              Tersedia
-                            </span>
-                          ) : m.statusQris === 'BELUM_ADA' ? (
-                            <span className="text-xs text-ink-muted">Belum Ada</span>
-                          ) : (
-                            <span className="text-xs text-langit-700">Pendataan</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => openEditMitra(m)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-langit-100 hover:bg-langit-200 text-langit-900 transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMitra(m)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* TABEL DATA PRODUK UMKM */}
-        {activeTab === 'PRODUK' && (
-          <div className="bg-surface rounded-card border border-line shadow-card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-cream-100/80 border-b border-line text-xs font-bold uppercase tracking-wider text-ink-soft">
-                    <th className="py-3.5 px-4">Produk</th>
-                    <th className="py-3.5 px-4">Mitra Usaha</th>
-                    <th className="py-3.5 px-4">Harga</th>
-                    <th className="py-3.5 px-4">Kategori</th>
-                    <th className="py-3.5 px-4 text-right">Aksi</th>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-cream-100 text-ink-soft">
+                        {m.kategori}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-ink-soft">
+                      {m.tenagaKerja || '-'}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {m.statusQris === 'TERSEDIA' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-gold-300/30 text-ink">
+                          <QrCode className="w-3 h-3 text-primary-700" />
+                          Tersedia
+                        </span>
+                      ) : m.statusQris === 'BELUM_ADA' ? (
+                        <span className="text-xs text-ink-muted">Belum Ada</span>
+                      ) : (
+                        <span className="text-xs text-primary-700 font-medium">
+                          Pendataan
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditMitra(m)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteMitra(m.id, m.namaUsaha)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-sm">
-                  {filteredProduk.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="py-10 text-center text-ink-muted text-sm"
-                      >
-                        Tidak ada data produk UMKM ditemukan.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredProduk.map((p) => (
-                      <tr key={p.id} className="hover:bg-cream-50/70">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-xl">{p.emoji || '🛍️'}</span>
-                            <div>
-                              <p className="font-semibold text-ink">{p.namaProduk}</p>
-                              <p className="text-xs text-ink-muted line-clamp-1 max-w-xs">
-                                {p.deskripsi}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-xs font-medium text-ink-soft">
-                          {p.mitra.namaUsaha}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs font-semibold text-primary-700">
-                          {p.harga !== null
-                            ? formatRupiah(p.harga)
-                            : p.keteranganHarga || 'Hubungi Penjual'}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-cream-100 text-bumi-800">
-                            {p.kategori}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => openEditProduk(p)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-langit-100 hover:bg-langit-200 text-langit-900 transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProduk(p)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </main>
 
-      {/* ================= MODAL FORM MITRA UMKM ================= */}
+        {/* TAB 2: TABEL PRODUK UMKM */}
+        {activeTab === 'produk' && (
+          <div className="bg-surface rounded-2xl border border-line overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr className="border-b border-line bg-cream-50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="py-3.5 px-5">Produk &amp; Foto</th>
+                  <th className="py-3.5 px-4">Mitra Usaha</th>
+                  <th className="py-3.5 px-4">Harga</th>
+                  <th className="py-3.5 px-4">Kategori</th>
+                  <th className="py-3.5 px-5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-xs sm:text-sm">
+                {filteredProduk.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="hover:bg-cream-50/70 transition-colors"
+                  >
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3">
+                        {p.fotoProduk ? (
+                          <img
+                            src={p.fotoProduk}
+                            alt={p.namaProduk}
+                            className="w-11 h-11 rounded-lg object-cover border border-line shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-lg bg-cream-100 border border-line flex items-center justify-center text-ink-faint shrink-0">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="max-w-xs">
+                          <p className="font-semibold text-ink line-clamp-1">
+                            {p.namaProduk}
+                          </p>
+                          <p className="text-xs text-ink-muted line-clamp-1">
+                            {p.deskripsi}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-ink-soft">
+                      {p.mitra.namaUsaha}
+                    </td>
+                    <td className="py-3.5 px-4 text-xs font-semibold text-primary-700">
+                      {p.harga !== null
+                        ? `Rp ${p.harga.toLocaleString('id-ID')}`
+                        : p.keteranganHarga || 'Hubungi Penjual'}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-cream-100 text-ink-soft">
+                        {p.kategori}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditProduk(p)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteProduk(p.id, p.namaProduk)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 3: STRUKTUR PERANGKAT DESA */}
+        {activeTab === 'perangkat' && (
+          <div className="bg-surface rounded-2xl border border-line overflow-x-auto">
+            <div className="px-5 py-4 border-b border-line bg-cream-50/60 flex items-center justify-between">
+              <p className="text-xs text-ink-muted">
+                Perubahan nama atau jabatan di bawah ini akan langsung tampil
+                pada kartu <strong>Struktur Pemerintahan Desa</strong> di halaman{' '}
+                <Link
+                  href="/profil-desa"
+                  className="text-primary-700 font-semibold underline"
+                >
+                  Profil Desa
+                </Link>
+                .
+              </p>
+            </div>
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr className="border-b border-line bg-cream-50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="py-3.5 px-5 w-20">Urutan</th>
+                  <th className="py-3.5 px-4">Jabatan</th>
+                  <th className="py-3.5 px-4">Nama Pejabat</th>
+                  <th className="py-3.5 px-5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-xs sm:text-sm">
+                {filteredPerangkat.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-cream-50/70 transition-colors"
+                  >
+                    <td className="py-3.5 px-5 font-semibold text-ink-muted">
+                      #{item.urutan}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-ink-soft">
+                      {item.jabatan}
+                    </td>
+                    <td className="py-3.5 px-4 font-bold text-ink">
+                      {item.nama}
+                    </td>
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditPerangkat(item)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deletePerangkat(item.id, item.nama)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* MODAL TAMBAH / EDIT MITRA */}
       {mitraModalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-surface rounded-panel border border-line shadow-lift w-full max-w-xl max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-surface z-10">
-              <h2 className="font-display font-bold text-lg text-ink">
+        <div
+          onClick={() => setMitraModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface rounded-2xl border border-line shadow-lift w-full max-w-xl p-6 space-y-5 max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <h3 className="font-display font-bold text-lg text-ink">
                 {editingMitra ? 'Edit Mitra UMKM' : 'Tambah Mitra UMKM Baru'}
-              </h2>
+              </h3>
               <button
                 type="button"
                 onClick={() => setMitraModalOpen(false)}
@@ -690,10 +824,10 @@ export default function AdminDashboardClient({
               </button>
             </div>
 
-            <form onSubmit={handleSaveMitra} className="p-6 space-y-4 text-sm">
+            <form onSubmit={saveMitra} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Nama Usaha *
                   </label>
                   <input
@@ -704,28 +838,28 @@ export default function AdminDashboardClient({
                       setMitraForm({ ...mitraForm, namaUsaha: e.target.value })
                     }
                     placeholder="Contoh: Rengginang Ibu Wangsih"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Nama Pemilik
                   </label>
                   <input
                     type="text"
                     value={mitraForm.namaPemilik}
                     onChange={(e) =>
-                      setMitraForm({ ...mitraForm, namaPemilik: e.target.value })
+                      setMitraForm({
+                        ...mitraForm,
+                        namaPemilik: e.target.value,
+                      })
                     }
                     placeholder="Contoh: Ibu Wangsih"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Nomor WhatsApp
                   </label>
                   <input
@@ -735,11 +869,11 @@ export default function AdminDashboardClient({
                       setMitraForm({ ...mitraForm, noWhatsapp: e.target.value })
                     }
                     placeholder="083873438550"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Kategori Usaha *
                   </label>
                   <input
@@ -749,29 +883,46 @@ export default function AdminDashboardClient({
                     onChange={(e) =>
                       setMitraForm({ ...mitraForm, kategori: e.target.value })
                     }
-                    placeholder="Kuliner / Pertanian / Bengkel & Jasa"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    placeholder="Makanan & Camilan"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Lama Usaha Berdiri
                   </label>
                   <input
                     type="text"
                     value={mitraForm.lamaBerdiri}
                     onChange={(e) =>
-                      setMitraForm({ ...mitraForm, lamaBerdiri: e.target.value })
+                      setMitraForm({
+                        ...mitraForm,
+                        lamaBerdiri: e.target.value,
+                      })
                     }
                     placeholder="Contoh: 5 tahun dibuka"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    Jumlah / Tenaga Kerja
+                  </label>
+                  <input
+                    type="text"
+                    value={mitraForm.tenagaKerja}
+                    onChange={(e) =>
+                      setMitraForm({
+                        ...mitraForm,
+                        tenagaKerja: e.target.value,
+                      })
+                    }
+                    placeholder="Contoh: 5 Orang / Usaha Mandiri"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Status Pembayaran QRIS
                   </label>
                   <select
@@ -785,32 +936,42 @@ export default function AdminDashboardClient({
                           | 'DALAM_PENDATAAN',
                       })
                     }
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   >
-                    <option value="TERSEDIA">Tersedia QRIS</option>
-                    <option value="BELUM_ADA">Belum Ada QRIS</option>
                     <option value="DALAM_PENDATAAN">Dalam Pendataan</option>
+                    <option value="TERSEDIA">Tersedia (QRIS Aktif)</option>
+                    <option value="BELUM_ADA">Belum Ada QRIS</option>
                   </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    Keterangan Pembayaran
+                  </label>
+                  <input
+                    type="text"
+                    value={mitraForm.metodePembayaran}
+                    onChange={(e) =>
+                      setMitraForm({
+                        ...mitraForm,
+                        metodePembayaran: e.target.value,
+                      })
+                    }
+                    placeholder="Contoh: Tunai & QRIS"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
-                  URL Foto Usaha (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={mitraForm.fotoUsaha}
-                  onChange={(e) =>
-                    setMitraForm({ ...mitraForm, fotoUsaha: e.target.value })
-                  }
-                  placeholder="/images/nama-foto.jpg atau https://..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
-                />
-              </div>
+              <ImageUploader
+                label="Foto Tempat Usaha / Produk Utama (Opsional)"
+                value={mitraForm.fotoUsaha}
+                onChange={(val) =>
+                  setMitraForm({ ...mitraForm, fotoUsaha: val })
+                }
+              />
 
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Deskripsi / Catatan Distribusi Usaha *
                 </label>
                 <textarea
@@ -821,24 +982,24 @@ export default function AdminDashboardClient({
                     setMitraForm({ ...mitraForm, catatan: e.target.value })
                   }
                   placeholder="Jelaskan profil usaha, layanan, atau catatan pengiriman..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                 />
               </div>
 
-              <div className="pt-3 border-t border-line flex justify-end gap-2.5">
+              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setMitraModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-ink-soft hover:bg-cream-100"
+                  className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-soft hover:bg-cream-100 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-60 cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  {submitting ? 'Menyimpan...' : 'Simpan Mitra'}
+                  {saving ? 'Menyimpan...' : 'Simpan Mitra'}
                 </button>
               </div>
             </form>
@@ -846,14 +1007,20 @@ export default function AdminDashboardClient({
         </div>
       )}
 
-      {/* ================= MODAL FORM PRODUK UMKM ================= */}
+      {/* MODAL TAMBAH / EDIT PRODUK */}
       {produkModalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-surface rounded-panel border border-line shadow-lift w-full max-w-xl max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-surface z-10">
-              <h2 className="font-display font-bold text-lg text-ink">
+        <div
+          onClick={() => setProdukModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface rounded-2xl border border-line shadow-lift w-full max-w-xl p-6 space-y-5 max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <h3 className="font-display font-bold text-lg text-ink">
                 {editingProduk ? 'Edit Produk UMKM' : 'Tambah Produk UMKM Baru'}
-              </h2>
+              </h3>
               <button
                 type="button"
                 onClick={() => setProdukModalOpen(false)}
@@ -863,9 +1030,9 @@ export default function AdminDashboardClient({
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduk} className="p-6 space-y-4 text-sm">
+            <form onSubmit={saveProduk} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Mitra UMKM Pemilik Produk *
                 </label>
                 <select
@@ -874,7 +1041,7 @@ export default function AdminDashboardClient({
                   onChange={(e) =>
                     setProdukForm({ ...produkForm, mitraId: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                 >
                   {mitraList.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -884,9 +1051,9 @@ export default function AdminDashboardClient({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Nama Produk *
                   </label>
                   <input
@@ -894,46 +1061,46 @@ export default function AdminDashboardClient({
                     required
                     value={produkForm.namaProduk}
                     onChange={(e) =>
-                      setProdukForm({ ...produkForm, namaProduk: e.target.value })
+                      setProdukForm({
+                        ...produkForm,
+                        namaProduk: e.target.value,
+                      })
                     }
                     placeholder="Contoh: Rengginang Ketan Asli"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
-                    Ikon Emoji
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    Kategori Produk *
                   </label>
                   <input
                     type="text"
-                    value={produkForm.emoji}
+                    required
+                    value={produkForm.kategori}
                     onChange={(e) =>
-                      setProdukForm({ ...produkForm, emoji: e.target.value })
+                      setProdukForm({ ...produkForm, kategori: e.target.value })
                     }
-                    placeholder="🍘"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-center"
+                    placeholder="Makanan & Camilan"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Harga (Angka Rupiah, Opsional)
                   </label>
                   <input
                     type="number"
-                    min={0}
                     value={produkForm.harga}
                     onChange={(e) =>
                       setProdukForm({ ...produkForm, harga: e.target.value })
                     }
                     placeholder="15000 (kosongkan jika bervariasi)"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Keterangan Harga / Satuan
                   </label>
                   <input
@@ -946,45 +1113,21 @@ export default function AdminDashboardClient({
                       })
                     }
                     placeholder="per bungkus / Hubungi Penjual"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
-                    Kategori Produk *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={produkForm.kategori}
-                    onChange={(e) =>
-                      setProdukForm({ ...produkForm, kategori: e.target.value })
-                    }
-                    placeholder="Makanan / Buah Segar / Jasa"
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-1">
-                    URL Foto Produk (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={produkForm.fotoProduk}
-                    onChange={(e) =>
-                      setProdukForm({ ...produkForm, fotoProduk: e.target.value })
-                    }
-                    placeholder="/images/produk.jpg atau https://..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
-                  />
-                </div>
-              </div>
+              <ImageUploader
+                label="Foto Produk UMKM (Opsional)"
+                value={produkForm.fotoProduk}
+                onChange={(val) =>
+                  setProdukForm({ ...produkForm, fotoProduk: val })
+                }
+              />
 
               <div>
-                <label className="block text-xs font-semibold text-ink-soft mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Deskripsi Produk *
                 </label>
                 <textarea
@@ -995,24 +1138,128 @@ export default function AdminDashboardClient({
                     setProdukForm({ ...produkForm, deskripsi: e.target.value })
                   }
                   placeholder="Jelaskan keunggulan, komposisi, atau ukuran produk..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line"
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
                 />
               </div>
 
-              <div className="pt-3 border-t border-line flex justify-end gap-2.5">
+              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setProdukModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-ink-soft hover:bg-cream-100"
+                  className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-soft hover:bg-cream-100 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-60 cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  {submitting ? 'Menyimpan...' : 'Simpan Produk'}
+                  {saving ? 'Menyimpan...' : 'Simpan Produk'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL TAMBAH / EDIT PERANGKAT DESA */}
+      {perangkatModalOpen && (
+        <div
+          onClick={() => setPerangkatModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface rounded-2xl border border-line shadow-lift w-full max-w-md p-6 space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <h3 className="font-display font-bold text-lg text-ink">
+                {editingPerangkat
+                  ? 'Edit Perangkat Desa'
+                  : 'Tambah Perangkat Desa'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPerangkatModalOpen(false)}
+                className="p-1.5 rounded-lg text-ink-muted hover:bg-cream-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={savePerangkat} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Jabatan *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={perangkatForm.jabatan}
+                  onChange={(e) =>
+                    setPerangkatForm({
+                      ...perangkatForm,
+                      jabatan: e.target.value,
+                    })
+                  }
+                  placeholder="Contoh: Kepala Desa / Sekretaris Desa"
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Nama Lengkap &amp; Gelar *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={perangkatForm.nama}
+                  onChange={(e) =>
+                    setPerangkatForm({ ...perangkatForm, nama: e.target.value })
+                  }
+                  placeholder="Contoh: Ade Lukmanul Hakim, A.Md"
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Nomor Urut Tampilan
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={perangkatForm.urutan}
+                  onChange={(e) =>
+                    setPerangkatForm({
+                      ...perangkatForm,
+                      urutan: e.target.value,
+                    })
+                  }
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                />
+                <p className="text-[11px] text-ink-muted mt-1">
+                  Urutan #1 ditampilkan sebagai pimpinan tertinggi (Kepala
+                  Desa).
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPerangkatModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-soft hover:bg-cream-100 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Menyimpan...' : 'Simpan Data'}
                 </button>
               </div>
             </form>

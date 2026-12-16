@@ -1,21 +1,64 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
+@custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
+:root {
+  --color-canvas: #FFFBF0;
+  --color-surface: #FFFFFF;
+  --color-ink: #14231B;
+  --color-ink-soft: #31443A;
+  --color-ink-muted: #5C6E64;
+  --color-ink-faint: #8D9C93;
+  --color-line: #E6DFD1;
+  --color-cream-50: #FAF6EC;
+  --color-cream-100: #F4EDE0;
+  --color-cream-200: #EAE0CC;
+  --color-primary-50: #ECFDF3;
+  --color-primary-700: #14663B;
+  --color-bumi-600: #8E6554;
+  --color-bumi-700: #755243;
+  --color-bumi-800: #5D4034;
+}
 
-  body {
-    background-color: #FFFBF0;
-    color: #1F2A24;
-    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+.dark {
+  --color-canvas: #0C1511;
+  --color-surface: #13201A;
+  --color-ink: #F2F7F4;
+  --color-ink-soft: #C8D6CE;
+  --color-ink-muted: #93A69B;
+  --color-ink-faint: #687B70;
+  --color-line: #22352B;
+  --color-cream-50: #17261F;
+  --color-cream-100: #1D2F26;
+  --color-cream-200: #263D32;
+  --color-primary-50: #153224;
+  --color-primary-700: #34D399;
+  --color-bumi-600: #D6A590;
+  --color-bumi-700: #E5B9A6;
+  --color-bumi-800: #F2D1C2;
+}
 
-  ::selection {
-    background-color: #FDE5A3;
-    color: #1F2A24;
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

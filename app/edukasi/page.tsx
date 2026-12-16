@@ -1,76 +1,154 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowUpRight, BookOpen, Clock, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ExternalLink, Search, BookOpen } from 'lucide-react';
 
 interface ArtikelItem {
   id: string;
-  badge: string;
-  durasi: string;
+  kategori: string;
+  sumber: string;
   judul: string;
-  ringkasan: string;
-  accentColor: string;
-  konten: string[];
+  intisari: string;
+  urlAsli: string;
 }
 
 const artikelList: ArtikelItem[] = [
   {
     id: 'nib-oss',
-    badge: 'Legalitas & Bisnis',
-    durasi: '3 menit baca',
-    judul: 'Cara Mudah Pendaftaran NIB Gratis via OSS untuk UMKM Desa',
-    ringkasan:
-      'Legalitas usaha merupakan langkah penting bagi UMKM Desa Tanjungmekar untuk naik kelas, mengakses permodalan, dan memperluas jangkauan pemasaran.',
-    accentColor: 'border-t-primary-600',
-    konten: [
-      'Nomor Induk Berusaha (NIB) adalah identitas resmi pelaku usaha yang diterbitkan oleh pemerintah secara gratis melalui sistem Online Single Submission (OSS).',
-      '1. Siapkan Dokumen Dasar: Nomor Induk Kependudukan (NIK) pada KTP pemilik usaha, nomor WhatsApp aktif, serta alamat email aktif.',
-      '2. Akses Portal Resmi: Buka situs oss.go.id melalui HP atau komputer, lalu pilih menu Daftar dan pilih kategori Usaha Mikro dan Kecil (UMK).',
-      '3. Isi Data Usaha: Masukkan nama usaha, bidang usaha (KBLI), serta lokasi usaha di Desa Tanjungmekar, Kec. Jamanis.',
-      '4. Terbitkan NIB: Setelah data diverifikasi, NIB langsung terbit dalam format PDF dan dapat dicetak sebagai syarat pengajuan KUR maupun pendaftaran sertifikat Halal gratis.',
-    ],
+    kategori: 'Legalitas & Perizinan',
+    sumber: 'OSS Kementerian Investasi',
+    judul: 'Panduan Pendaftaran Nomor Induk Berusaha (NIB) Gratis untuk UMKM',
+    intisari:
+      'NIB adalah identitas resmi usaha yang diterbitkan gratis secara daring untuk mempermudah akses permodalan, bantuan pemerintah, dan izin lanjutan.',
+    urlAsli: 'https://oss.go.id',
   },
   {
-    id: 'qris-umkm',
-    badge: 'Digitalisasi Pembayaran',
-    durasi: '4 menit baca',
-    judul:
-      'Optimalisasi QRIS & Pembayaran Digital bagi Warung dan Home Industri',
-    ringkasan:
-      'Belajar dari UMKM lokal seperti Tasqira dan Toko Al-Barokah yang telah menyediakan QRIS untuk mempermudah transaksi pelanggan.',
-    accentColor: 'border-t-bumi-600',
-    konten: [
-      'QRIS (Quick Response Code Indonesian Standard) memungkinkan warung, toko kelontong, dan home industri menerima pembayaran dari seluruh aplikasi m-Banking maupun e-Wallet hanya dengan satu kode QR.',
-      '1. Tidak Perlu Uang Kembalian: Transaksi nominal kecil maupun besar tercatat otomatis sesuai angka belanja pembeli.',
-      '2. Riwayat Keuangan Rapi: Setiap uang masuk langsung tersimpan dalam mutasi rekening sehingga memudahkan pelaku UMKM menghitung omzet bulanan.',
-      '3. Cara Mendaftar: Siapkan KTP, foto tempat usaha, dan rekening bank, lalu ajukan pendaftaran merchant QRIS melalui aplikasi perbankan atau kantor bank terdekat di Kecamatan Jamanis.',
-    ],
+    id: 'qris-bi',
+    kategori: 'Pembayaran Digital',
+    sumber: 'Bank Indonesia',
+    judul: 'Mengenal QRIS: Satu Kode QR untuk Semua Pembayaran Digital UMKM',
+    intisari:
+      'QRIS menyatukan berbagai aplikasi pembayaran mobile banking dan dompet digital dalam satu kode QR sehingga transaksi warung lebih cepat dan tercatat otomatis.',
+    urlAsli:
+      'https://www.bi.go.id/id/fungsi-utama/sistem-pembayaran/ritel/qris/default.aspx',
   },
   {
-    id: 'foto-wa-business',
-    badge: 'Pemasaran Digital',
-    durasi: '3 menit baca',
-    judul:
-      'Strategi Foto Produk & Katalog WhatsApp Business untuk Memperluas Pasar',
-    ringkasan:
-      'Pemanfaatan WhatsApp Business dan etalase digital membantu produk rumahan dikenal hingga luar Kecamatan Jamanis.',
-    accentColor: 'border-t-langit-500',
-    konten: [
-      'Foto produk yang terang dan jelas menjadi kesan pertama yang menentukan apakah calon pembeli tertarik memesan produk Anda.',
-      '1. Gunakan Cahaya Alami: Ambil foto di dekat jendela atau teras rumah pada pagi/sore hari tanpa lampu flash HP agar warna makanan atau kemasan terlihat alami.',
-      '2. Latar Belakang Bersih: Gunakan alas meja polos, daun pisang, atau piring bersih agar fokus pembeli tertuju pada produk.',
-      '3. Aktifkan Katalog WhatsApp Business: Unggah foto produk beserta daftar harga dan ukuran kemasan di fitur Katalog WhatsApp Business agar pembeli dapat memilih produk sendiri sebelum mengirim pesan.',
-    ],
+    id: 'sertifikat-halal-sehati',
+    kategori: 'Sertifikasi Produk',
+    sumber: 'BPJPH Kemenag RI',
+    judul: 'Program Sertifikasi Halal Gratis (SEHATI) bagi Pelaku Usaha Mikro',
+    intisari:
+      'Pelaku usaha pangan dan minuman rumahan berhak mengajukan sertifikasi halal mekanisme self-declare tanpa biaya untuk meningkatkan kepercayaan pembeli.',
+    urlAsli: 'https://ptsp.halal.go.id',
+  },
+  {
+    id: 'kur-pembiayaan',
+    kategori: 'Permodalan & Keuangan',
+    sumber: 'Portal KUR Kemenko Perekonomian',
+    judul: 'Syarat & Skema Kredit Usaha Rakyat (KUR) Bunga Rendah untuk UMKM',
+    intisari:
+      'KUR menyediakan pembiayaan modal kerja dan investasi bersubsidi pemerintah bagi usaha mikro dan kecil yang produktif serta layak.',
+    urlAsli: 'https://kur.ekon.go.id',
+  },
+  {
+    id: 'pirt-bpom',
+    kategori: 'Sertifikasi Produk',
+    sumber: 'Badan POM RI',
+    judul: 'Prosedur Izin Edar Pangan Industri Rumah Tangga (SPP-IRT)',
+    intisari:
+      'Pangan olahan rumahan dengan masa simpan lebih dari 7 hari wajib memiliki nomor SPP-IRT sebagai jaminan standar keamanan dan higienitas pangan.',
+    urlAsli: 'https://sppirt.pom.go.id',
+  },
+  {
+    id: 'literasi-keuangan-ojk',
+    kategori: 'Permodalan & Keuangan',
+    sumber: 'Sikapi Uangmu — OJK',
+    judul: 'Cara Memisahkan Keuangan Pribadi dan Keuangan Usaha Rumahan',
+    intisari:
+      'Pencatatan arus kas harian yang terpisah dari belanja rumah tangga membantu pelaku UMKM menghitung laba bersih dan menjaga kesehatan modal usaha.',
+    urlAsli: 'https://sikapiuangmu.ojk.go.id',
+  },
+  {
+    id: 'merek-dagang-djki',
+    kategori: 'Legalitas & Perizinan',
+    sumber: 'DJKI Kemenkumham RI',
+    judul: 'Perlindungan Nama Brand & Logo Usaha Melalui Pendaftaran Merek',
+    intisari:
+      'Mendaftarkan merek dagang melindungi nama dan logo produk lokal dari penjiplakan sekaligus mendapatkan tarif keringanan khusus bagi pelaku UMKM.',
+    urlAsli: 'https://www.dgip.go.id',
+  },
+  {
+    id: 'pajak-umkm-djp',
+    kategori: 'Permodalan & Keuangan',
+    sumber: 'Direktorat Jenderal Pajak',
+    judul: 'Ketentuan Pajak UMKM: Bebas PPh bagi Omzet di Bawah Rp 500 Juta',
+    intisari:
+      'Wajib pajak orang pribadi pelaku UMKM dengan peredaran bruto sampai Rp 500 juta per tahun dibebaskan dari pengenaan Pajak Penghasilan final 0,5%.',
+    urlAsli: 'https://www.pajak.go.id/id/umkm',
+  },
+  {
+    id: 'smesta-kemenkop',
+    kategori: 'Pemasaran & Branding',
+    sumber: 'SMESTA Kementerian UMKM',
+    judul: 'Kurasi & Akses Pasar Digital Produk Unggulan UMKM Nusantara',
+    intisari:
+      'Platform SMESTA memfasilitasi katalog produk lokal, pelatihan ekspor, serta jejaring kemitraan rantai pasok bagi pelaku UMKM daerah.',
+    urlAsli: 'https://smesta.kemenkopukm.go.id',
+  },
+  {
+    id: 'transformasi-digital-komdigi',
+    kategori: 'Pemasaran & Branding',
+    sumber: 'Kementerian Komdigi RI',
+    judul: 'Pemanfaatan Media Sosial & Katalog Online untuk Memperluas Pasar',
+    intisari:
+      'Optimalisasi profil bisnis digital, foto produk yang jelas, dan respons pesan yang cepat meningkatkan konversi penjualan produk lokal ke luar daerah.',
+    urlAsli: 'https://www.komdigi.go.id',
+  },
+  {
+    id: 'kemasan-produk-indonesia',
+    kategori: 'Pemasaran & Branding',
+    sumber: 'Portal Informasi Indonesia.go.id',
+    judul: 'Standar Pelabelan & Desain Kemasan Menarik bagi Pangan Olahan',
+    intisari:
+      'Kemasan yang rapat disertai informasi komposisi, berat bersih, tanggal kedaluwarsa, dan kontak produsen meningkatkan daya saing produk di toko modern.',
+    urlAsli: 'https://indonesia.go.id',
+  },
+  {
+    id: 'pendampingan-kemenkop',
+    kategori: 'Legalitas & Perizinan',
+    sumber: 'Kementerian UMKM RI',
+    judul: 'Layanan Konsultasi & Pendampingan Pusat Layanan Usaha Terpadu',
+    intisari:
+      'Pelaku usaha dapat mengakses layanan konsultasi bisnis, pelatihan manajemen, serta pendampingan digitalisasi usaha secara berkelanjutan.',
+    urlAsli: 'https://kemenkopukm.go.id',
   },
 ];
 
 export default function EdukasiPage() {
-  const [selectedArtikel, setSelectedArtikel] = useState<ArtikelItem | null>(
-    null
-  );
+  const [selectedKategori, setSelectedKategori] = useState('SEMUA');
+  const [search, setSearch] = useState('');
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(artikelList.map((a) => a.kategori)));
+    return ['SEMUA', ...unique];
+  }, []);
+
+  const filtered = useMemo(() => {
+    return artikelList.filter((item) => {
+      const matchKat =
+        selectedKategori === 'SEMUA' || item.kategori === selectedKategori;
+      const q = search.toLowerCase();
+      const matchQ =
+        !q ||
+        item.judul.toLowerCase().includes(q) ||
+        item.intisari.toLowerCase().includes(q) ||
+        item.sumber.toLowerCase().includes(q);
+      return matchKat && matchQ;
+    });
+  }, [selectedKategori, search]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 space-y-8">
       <header className="max-w-2xl space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-bumi-600">
           Literasi Digital KKN 56
@@ -79,88 +157,85 @@ export default function EdukasiPage() {
           Artikel &amp; Panduan Usaha
         </h1>
         <p className="text-sm sm:text-base text-ink-muted">
-          Panduan praktis dan wawasan digital yang dirancang khusus untuk
-          mendukung perkembangan UMKM di Desa Tanjungmekar.
+          Kumpulan intisari panduan resmi seputar legalitas, QRIS, sertifikasi,
+          dan pemasaran digital yang terhubung langsung ke portal sumber aslinya.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {artikelList.map((artikel) => (
+      {/* Filter Kategori & Search */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-line">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedKategori(cat)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                selectedKategori === cat
+                  ? 'bg-primary-600 text-white'
+                  : 'text-ink-muted hover:text-ink hover:bg-cream-100'
+              }`}
+            >
+              {cat === 'SEMUA' ? `Semua (${artikelList.length})` : cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full lg:w-64 shrink-0">
+          <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari panduan atau sumber..."
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-surface border border-line text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-primary-600"
+          />
+        </div>
+      </div>
+
+      {/* Grid Kartu Artikel */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filtered.map((artikel) => (
           <article
             key={artikel.id}
-            onClick={() => setSelectedArtikel(artikel)}
-            className={`group bg-surface rounded-2xl border border-line border-t-4 ${artikel.accentColor} p-7 flex flex-col justify-between min-h-[260px] cursor-pointer hover:border-primary-600/40 transition-all`}
+            className="group bg-surface rounded-2xl border border-line hover:border-primary-600/50 hover:-translate-y-0.5 hover:shadow-card transition-all duration-300 p-6 flex flex-col justify-between gap-5"
           >
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                <span className="font-semibold text-primary-700">
-                  {artikel.badge}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="px-2.5 py-0.5 rounded-md font-semibold bg-primary-50 text-primary-700">
+                  {artikel.kategori}
                 </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  {artikel.durasi}
+                <span className="text-ink-muted font-medium truncate">
+                  {artikel.sumber}
                 </span>
               </div>
 
-              <h2 className="font-display font-bold text-lg leading-snug text-ink group-hover:text-primary-700 transition-colors">
+              <h2 className="font-display font-bold text-base sm:text-lg leading-snug text-ink group-hover:text-primary-700 transition-colors">
                 {artikel.judul}
               </h2>
 
-              <p className="text-xs sm:text-sm text-ink-muted leading-relaxed line-clamp-3">
-                {artikel.ringkasan}
+              <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
+                {artikel.intisari}
               </p>
             </div>
 
-            <div className="pt-6 border-t border-line/70 mt-6 flex items-center justify-between text-xs font-semibold text-ink">
-              <span>Baca panduan</span>
-              <ArrowUpRight className="w-4 h-4 text-primary-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            <div className="pt-4 border-t border-line/70">
+              <a
+                href={artikel.urlAsli}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-xl bg-cream-50 hover:bg-primary-600 text-ink hover:text-white border border-line hover:border-primary-600 text-xs font-semibold transition-all duration-200"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Baca Artikel Asli</span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           </article>
         ))}
       </div>
-
-      {selectedArtikel && (
-        <div
-          onClick={() => setSelectedArtikel(null)}
-          className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-surface rounded-2xl border border-line shadow-lift w-full max-w-2xl p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-ink-muted">
-                  <span className="font-semibold text-primary-700">
-                    {selectedArtikel.badge}
-                  </span>
-                  <span>&bull;</span>
-                  <span className="flex items-center gap-1">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    {selectedArtikel.durasi}
-                  </span>
-                </div>
-                <h3 className="font-display font-bold text-xl sm:text-2xl text-ink leading-snug">
-                  {selectedArtikel.judul}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedArtikel(null)}
-                className="p-2 rounded-lg text-ink-muted hover:bg-cream-100 shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3.5 text-sm text-ink-soft leading-relaxed">
-              {selectedArtikel.konten.map((paragraf, idx) => (
-                <p key={idx}>{paragraf}</p>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
