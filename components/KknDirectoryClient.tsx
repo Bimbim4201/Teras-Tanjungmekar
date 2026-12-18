@@ -44,7 +44,8 @@ interface ProgramKerja {
 
 const FOTO_BERSAMA = '/kkn/foto bersama.jpeg';
 const EMAIL_KKN = 'tanjungmekarkkn56@gmail.com';
-const INSTAGRAM_KKN = ''; // Opsional: isi username IG resmi kelompok KKN 56 tanpa '@'
+const INSTAGRAM_KKN = 'kkn56_tanjungmekar';
+const TIKTOK_KKN = 'kkn56_tanjungmekar';
 
 const DPL_DATA: AnggotaKKN = {
   nama: 'Anisa Dwi Utami, S.T., M.Gizi',
@@ -52,7 +53,7 @@ const DPL_DATA: AnggotaKKN = {
   nuptk: '7147771672230343',
   prodi: 'Pembimbing KKN Kelompok 56',
   foto: '/kkn/annisa dwi utami.jpg',
-  instagram: '',
+  instagram: 'tamiannisa',
 };
 
 const STEERING_COMMITTEE: AnggotaKKN[] = [
@@ -62,7 +63,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '242191111161',
     prodi: 'Pendidikan Jasmani',
     foto: '/kkn/Indra.jpg',
-    instagram: '',
+    instagram: 'indra.purnama10',
   },
   {
     nama: 'Sandra Puspita Dewi',
@@ -70,7 +71,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '243507111062',
     prodi: 'Ilmu Politik',
     foto: '/kkn/Sandra.jpg',
-    instagram: '',
+    instagram: 'sndraa22_',
   },
   {
     nama: 'Azkia Nur Pajrin',
@@ -78,7 +79,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '242154111117',
     prodi: 'Pendidikan Biologi',
     foto: '/kkn/Azkia.jpg',
-    instagram: '',
+    instagram: 'kiaaa_24106',
   },
   {
     nama: 'Dara Adzkia',
@@ -86,7 +87,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '247006111023',
     prodi: 'Informatika',
     foto: '/kkn/Dara.jpg',
-    instagram: '',
+    instagram: 'dardzk',
   },
   {
     nama: 'Imas Aulia Putri',
@@ -94,7 +95,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '242171111082',
     prodi: 'Pendidikan Sejarah',
     foto: '/kkn/Imas Aul.jpg',
-    instagram: '',
+    instagram: 'auliiapt_',
   },
   {
     nama: 'Nasywa Nafisa Istiqomah',
@@ -102,7 +103,7 @@ const STEERING_COMMITTEE: AnggotaKKN[] = [
     npm: '242170111087',
     prodi: 'Pendidikan Geografi',
     foto: '/kkn/Nasywa.jpg',
-    instagram: '',
+    instagram: 'piepiw._',
   },
 ];
 
@@ -115,7 +116,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '241002111023',
     prodi: 'Ekonomi Syariah',
     foto: '/kkn/Mila.jpg',
-    instagram: '',
+    instagram: 'miilaasartikaa_',
   },
   {
     nama: 'Defa Fauziyah Nurdin',
@@ -124,7 +125,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '244101111013',
     prodi: 'Kesehatan Masyarakat',
     foto: '/kkn/Defa.jpg',
-    instagram: '',
+    instagram: 'defa.fzyahh',
   },
   {
     nama: 'Amelia Zahra',
@@ -133,7 +134,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242165111001',
     prodi: 'Pendidikan Ekonomi',
     foto: '/kkn/Amelia.jpg',
-    instagram: '',
+    instagram: 'ameliaaaa.z',
   },
   // Divisi Humas
   {
@@ -143,7 +144,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '247007111096',
     prodi: 'Sistem Informasi',
     foto: '/kkn/Rifka.jpg',
-    instagram: '',
+    instagram: 'ripkaaam',
   },
   {
     nama: 'Bimantara Prakasa Jatnika',
@@ -152,7 +153,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '247006111061',
     prodi: 'Informatika',
     foto: '/kkn/Bima.jpg',
-    instagram: '',
+    instagram: 'bimbim4201',
   },
   // Divisi Konsumsi
   {
@@ -162,7 +163,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '244102111016',
     prodi: 'Gizi',
     foto: '/kkn/Raisya.jpg',
-    instagram: '',
+    instagram: 'raisyanq_',
   },
   {
     nama: 'Sofi Apriliani Gafari',
@@ -171,7 +172,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242121111014',
     prodi: 'Pendidikan Bahasa Indonesia',
     foto: '/kkn/Sofi.jpg',
-    instagram: '',
+    instagram: 'sofiagafari',
   },
   // Divisi PDD
   {
@@ -181,7 +182,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242151111088',
     prodi: 'Pendidikan Matematika',
     foto: '/kkn/Arnast.jpg',
-    instagram: '',
+    instagram: 'nast_hs_',
   },
   {
     nama: 'Muhammad Rizla Dharmaarief',
@@ -190,7 +191,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '247011111038',
     prodi: 'Teknik Sipil',
     foto: '/kkn/Rizla.jpg',
-    instagram: '',
+    instagram: 'mhmmdrizla_',
   },
   {
     nama: 'Fajri Assiddiqy',
@@ -199,7 +200,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '241003111019',
     prodi: 'Manajemen Mutu Halal',
     foto: '/kkn/Fajri.jpg',
-    instagram: '',
+    instagram: 'fajriassiddiqy',
   },
   // Divisi Deklog
   {
@@ -209,7 +210,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242154111120',
     prodi: 'Pendidikan Biologi',
     foto: '/kkn/Faaiz.jpg',
-    instagram: '',
+    instagram: 'iziz_faaiz',
   },
   {
     nama: 'Rosdiana Dewi',
@@ -218,7 +219,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242103111118',
     prodi: 'Pendidikan Masyarakat',
     foto: '/kkn/Rosdiana.jpg',
-    instagram: '',
+    instagram: 'zlfkr38',
   },
   {
     nama: 'Muhamad Rafli Ibrahim',
@@ -227,7 +228,7 @@ const ANGGOTA_DIVISI: (AnggotaKKN & { divisi: DivisiKey })[] = [
     npm: '242191111257',
     prodi: 'Pendidikan Jasmani',
     foto: '/kkn/Rafli.jpg',
-    instagram: '',
+    instagram: 'rflimlk',
   },
 ];
 
@@ -370,11 +371,31 @@ function InstagramIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   );
 }
 
+function TikTokIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    </svg>
+  );
+}
+
 function getInstagramUrl(username?: string): string | null {
   if (!username) return null;
   const clean = username.trim().replace(/^@/, '');
   if (!clean) return null;
   return `https://www.instagram.com/${encodeURIComponent(clean)}/`;
+}
+
+function getTikTokUrl(username?: string): string | null {
+  if (!username) return null;
+  const clean = username.trim().replace(/^@/, '');
+  if (!clean) return null;
+  return `https://www.tiktok.com/@${encodeURIComponent(clean)}`;
 }
 
 function getInisial(nama: string): string {
@@ -407,7 +428,9 @@ function InstagramButton({
         onClick={(e) => e.stopPropagation()}
         title={`Buka Instagram ${nama}`}
         className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-cream-50 hover:bg-primary-600 hover:border-primary-600 hover:text-white text-ink-soft transition-colors ${
-          fullWidth ? 'w-full py-1.5 px-2.5 text-[11px] font-semibold' : 'px-2.5 py-1.5 text-xs font-semibold'
+          fullWidth
+            ? 'w-full py-1.5 px-2.5 text-[11px] font-semibold'
+            : 'px-2.5 py-1.5 text-xs font-semibold'
         }`}
       >
         <InstagramIcon className="w-3.5 h-3.5 shrink-0" />
@@ -421,7 +444,9 @@ function InstagramButton({
       onClick={(e) => e.stopPropagation()}
       title={`Link Instagram ${nama} belum ditambahkan`}
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-ink-faint cursor-default select-none ${
-        fullWidth ? 'w-full py-1.5 px-2.5 text-[11px] font-medium' : 'px-2.5 py-1.5 text-xs font-medium'
+        fullWidth
+          ? 'w-full py-1.5 px-2.5 text-[11px] font-medium'
+          : 'px-2.5 py-1.5 text-xs font-medium'
       }`}
     >
       <InstagramIcon className="w-3.5 h-3.5 shrink-0" />
@@ -644,6 +669,7 @@ export default function KknDirectoryClient() {
       : [filterProker];
 
   const igKknUrl = getInstagramUrl(INSTAGRAM_KKN);
+  const tiktokKknUrl = getTikTokUrl(TIKTOK_KKN);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-12 sm:space-y-14">
@@ -691,7 +717,18 @@ export default function KknDirectoryClient() {
                   className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
                 >
                   <InstagramIcon className="w-3.5 h-3.5 text-primary-700" />
-                  <span>@{INSTAGRAM_KKN.replace(/^@/, '')}</span>
+                  <span>IG: @{INSTAGRAM_KKN.replace(/^@/, '')}</span>
+                </a>
+              )}
+              {tiktokKknUrl && (
+                <a
+                  href={tiktokKknUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
+                >
+                  <TikTokIcon className="w-3.5 h-3.5 text-primary-700" />
+                  <span>TikTok: @{TIKTOK_KKN.replace(/^@/, '')}</span>
                 </a>
               )}
             </div>
