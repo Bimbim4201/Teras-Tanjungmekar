@@ -7,6 +7,7 @@ import {
   Store,
   ShoppingBag,
   Users,
+  MapPin,
   Plus,
   Pencil,
   Trash2,
@@ -60,6 +61,69 @@ export interface AdminPerangkatItem {
   urutan: number;
 }
 
+type DusunKey = 'I' | 'II' | 'III';
+
+interface DusunConfig {
+  key: DusunKey;
+  label: string;
+  badgeClass: string;
+  kampung: string;
+  namaDusun: string;
+  jabatanResmi: string;
+  defaultKepala: string;
+  defaultUrutan: number;
+  kelompokTani: string;
+}
+
+const DUSUN_LIST: DusunConfig[] = [
+  {
+    key: 'I',
+    label: 'Kedusunan I',
+    badgeClass: 'bg-primary-50 text-primary-700',
+    kampung: 'Kp. Muhara',
+    namaDusun: 'Dusun Muhara',
+    jabatanResmi: 'Kepala Kewilayahan I (Dusun Muhara)',
+    defaultKepala: 'Acep Gunawan',
+    defaultUrutan: 10,
+    kelompokTani: 'TANI MEKAR',
+  },
+  {
+    key: 'II',
+    label: 'Kedusunan II',
+    badgeClass: 'bg-gold-300/30 text-ink',
+    kampung: 'Kp. Jamanis',
+    namaDusun: 'Dusun Jamanis',
+    jabatanResmi: 'Kepala Kewilayahan II (Dusun Jamanis)',
+    defaultKepala: 'Dadang Mandar',
+    defaultUrutan: 11,
+    kelompokTani: 'KELTAPENIS',
+  },
+  {
+    key: 'III',
+    label: 'Kedusunan III',
+    badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+    kampung: 'Kp. Rajamandala',
+    namaDusun: 'Dusun Rajamandala',
+    jabatanResmi: 'Kepala Kewilayahan III (Dusun Rajamandala)',
+    defaultKepala: 'Mamat',
+    defaultUrutan: 12,
+    kelompokTani: 'HITAPERA',
+  },
+];
+
+const KEWILAYAHAN_REGEX =
+  /kepala\s*kewilayahan|kewilayahan|kepala\s*dusun|\bkadus\b/i;
+
+function getDusunKey(jabatan: string): DusunKey | null {
+  const j = jabatan.toLowerCase();
+  if (!KEWILAYAHAN_REGEX.test(j)) return null;
+
+  if (j.includes('rajamandala') || /\b(iii|3)\b/.test(j)) return 'III';
+  if (j.includes('jamanis') || /\b(ii|2)\b/.test(j)) return 'II';
+  if (j.includes('muhara') || /\b(i|1)\b/.test(j)) return 'I';
+  return null;
+}
+
 interface Props {
   adminName: string;
   initialMitra: AdminMitraItem[];
@@ -74,9 +138,9 @@ export default function AdminDashboardClient({
   initialPerangkat,
 }: Props) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'mitra' | 'produk' | 'perangkat'>(
-    'mitra'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'mitra' | 'produk' | 'perangkat' | 'wilayah'
+  >('mitra');
   const [search, setSearch] = useState('');
   const [mitraList, setMitraList] = useState<AdminMitraItem[]>(initialMitra);
   const [produkList, setProdukList] =
@@ -130,6 +194,26 @@ export default function AdminDashboardClient({
     nama: '',
     urutan: '1',
   });
+
+  // State Modal Kepala Kewilayahan (Pembagian Administrasi)
+  const [wilayahModalOpen, setWilayahModalOpen] = useState(false);
+  const [editingDusun, setEditingDusun] = useState<DusunConfig | null>(null);
+  const [wilayahNama, setWilayahNama] = useState('');
+
+  // Pisahkan data Kepala Kewilayahan dari Struktur Perangkat Desa utama
+  const kepalaByDusun = new Map<DusunKey, AdminPerangkatItem>();
+  const perangkatUtama: AdminPerangkatItem[] = [];
+
+  for (const item of perangkatList) {
+    const key = getDusunKey(item.jabatan);
+    if (key) {
+      if (!kepalaByDusun.has(key)) {
+        kepalaByDusun.set(key, item);
+      }
+    } else {
+      perangkatUtama.push(item);
+    }
+  }
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -300,7 +384,7 @@ export default function AdminDashboardClient({
     setPerangkatForm({
       jabatan: '',
       nama: '',
-      urutan: String(perangkatList.length + 1),
+      urutan: String(perangkatUtama.length + 1),
     });
     setPerangkatModalOpen(true);
   };
@@ -368,6 +452,67 @@ export default function AdminDashboardClient({
     }
   };
 
+  // --- HANDLER KEPALA KEWILAYAHAN (PEMBAGIAN ADMINISTRASI) ---
+  const openEditWilayah = (dusun: DusunConfig) => {
+    const existing = kepalaByDusun.get(dusun.key);
+    setEditingDusun(dusun);
+    setWilayahNama(existing ? existing.nama : dusun.defaultKepala);
+    setWilayahModalOpen(true);
+  };
+
+  const saveWilayah = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDusun) return;
+
+    const namaTrimmed = wilayahNama.trim();
+    if (namaTrimmed.length < 2) {
+      alert('Nama kepala kewilayahan minimal 2 karakter.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const existing = kepalaByDusun.get(editingDusun.key);
+      const url = existing
+        ? `/api/perangkat-desa/${existing.id}`
+        : '/api/perangkat-desa';
+      const method = existing ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jabatan: existing ? existing.jabatan : editingDusun.jabatanResmi,
+          nama: namaTrimmed,
+          urutan: existing ? existing.urutan : editingDusun.defaultUrutan,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        alert(json.error || 'Gagal menyimpan data kepala kewilayahan.');
+        return;
+      }
+
+      if (existing) {
+        setPerangkatList((prev) =>
+          prev
+            .map((item) => (item.id === existing.id ? json.data : item))
+            .sort((a, b) => a.urutan - b.urutan)
+        );
+      } else {
+        setPerangkatList((prev) =>
+          [...prev, json.data].sort((a, b) => a.urutan - b.urutan)
+        );
+      }
+
+      setWilayahModalOpen(false);
+      setEditingDusun(null);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const q = search.toLowerCase();
   const filteredMitra = mitraList.filter(
     (m) =>
@@ -381,11 +526,22 @@ export default function AdminDashboardClient({
       p.mitra.namaUsaha.toLowerCase().includes(q) ||
       p.kategori.toLowerCase().includes(q)
   );
-  const filteredPerangkat = perangkatList.filter(
+  const filteredPerangkat = perangkatUtama.filter(
     (item) =>
       item.nama.toLowerCase().includes(q) ||
       item.jabatan.toLowerCase().includes(q)
   );
+  const filteredDusun = DUSUN_LIST.filter((dusun) => {
+    const namaKepala =
+      kepalaByDusun.get(dusun.key)?.nama ?? dusun.defaultKepala;
+    return (
+      dusun.label.toLowerCase().includes(q) ||
+      dusun.namaDusun.toLowerCase().includes(q) ||
+      dusun.kampung.toLowerCase().includes(q) ||
+      dusun.kelompokTani.toLowerCase().includes(q) ||
+      namaKepala.toLowerCase().includes(q)
+    );
+  });
 
   const qrisCount = mitraList.filter((m) => m.statusQris === 'TERSEDIA').length;
 
@@ -505,7 +661,23 @@ export default function AdminDashboardClient({
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>Perangkat Desa ({perangkatList.length})</span>
+                <span>Perangkat Desa ({perangkatUtama.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('wilayah');
+                  setSearch('');
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'wilayah'
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Pembagian Administrasi ({DUSUN_LIST.length})</span>
               </button>
             </div>
 
@@ -541,6 +713,16 @@ export default function AdminDashboardClient({
                 <span>Tambah Perangkat Desa</span>
               </button>
             )}
+
+            {activeTab === 'wilayah' && (
+              <Link
+                href="/profil-desa"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-line bg-cream-50 hover:bg-cream-100 text-ink text-xs font-semibold transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Lihat Profil Desa</span>
+              </Link>
+            )}
           </div>
 
           <div className="relative">
@@ -554,7 +736,9 @@ export default function AdminDashboardClient({
                   ? 'Cari nama usaha, pemilik, atau kategori...'
                   : activeTab === 'produk'
                   ? 'Cari nama produk atau mitra usaha...'
-                  : 'Cari nama pejabat atau jabatan perangkat desa...'
+                  : activeTab === 'perangkat'
+                  ? 'Cari nama pejabat atau jabatan perangkat desa...'
+                  : 'Cari dusun, kampung, kelompok tani, atau kepala kewilayahan...'
               }
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-primary-600"
             />
@@ -594,7 +778,9 @@ export default function AdminDashboardClient({
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold text-ink">{m.namaUsaha}</p>
+                          <p className="font-semibold text-ink">
+                            {m.namaUsaha}
+                          </p>
                           <p className="text-xs text-ink-muted">
                             {m.namaPemilik || 'Pemilik belum didata'} &bull;{' '}
                             {m.lamaBerdiri || 'Belum tercatat'}
@@ -617,7 +803,9 @@ export default function AdminDashboardClient({
                           Tersedia
                         </span>
                       ) : m.statusQris === 'BELUM_ADA' ? (
-                        <span className="text-xs text-ink-muted">Belum Ada</span>
+                        <span className="text-xs text-ink-muted">
+                          Belum Ada
+                        </span>
                       ) : (
                         <span className="text-xs text-primary-700 font-medium">
                           Pendataan
@@ -746,7 +934,8 @@ export default function AdminDashboardClient({
                 >
                   Profil Desa
                 </Link>
-                .
+                . Untuk mengubah nama <strong>Kepala Kewilayahan</strong>, buka
+                tab <strong>Pembagian Administrasi</strong>.
               </p>
             </div>
             <table className="w-full text-left border-collapse min-w-[600px]">
@@ -797,6 +986,93 @@ export default function AdminDashboardClient({
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* TAB 4: PEMBAGIAN ADMINISTRASI (KEPALA KEWILAYAHAN) */}
+        {activeTab === 'wilayah' && (
+          <div className="space-y-4">
+            <div className="bg-surface rounded-2xl border border-line px-5 py-4">
+              <p className="text-xs text-ink-muted">
+                Perubahan nama <strong>Kepala Kewilayahan</strong> di bawah ini
+                akan langsung tampil pada bagian{' '}
+                <strong>Pembagian Administrasi (3 Kedusunan)</strong> di halaman{' '}
+                <Link
+                  href="/profil-desa"
+                  className="text-primary-700 font-semibold underline"
+                >
+                  Profil Desa
+                </Link>
+                .
+              </p>
+            </div>
+
+            {filteredDusun.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {filteredDusun.map((dusun) => {
+                  const existing = kepalaByDusun.get(dusun.key);
+                  const namaKepala = existing
+                    ? existing.nama
+                    : dusun.defaultKepala;
+
+                  return (
+                    <div
+                      key={dusun.key}
+                      className="bg-surface rounded-2xl border border-line p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-md font-semibold ${dusun.badgeClass}`}
+                          >
+                            {dusun.label}
+                          </span>
+                          <span className="text-ink-muted flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> {dusun.kampung}
+                          </span>
+                        </div>
+
+                        <h3 className="font-display font-bold text-lg text-ink">
+                          {dusun.namaDusun}
+                        </h3>
+
+                        <div className="p-3 rounded-xl bg-cream-50 border border-line">
+                          <p className="text-[11px] text-ink-muted">
+                            Kepala Kewilayahan
+                          </p>
+                          <p className="font-display font-bold text-sm text-ink mt-0.5">
+                            {namaKepala}
+                          </p>
+                        </div>
+
+                        <p className="text-[11px] text-primary-700 pt-1">
+                          Kelompok Tani: &ldquo;{dusun.kelompokTani}&rdquo;
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-line">
+                        <span className="text-[11px] text-ink-muted">
+                          {existing ? 'Tersimpan di database' : 'Data bawaan'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditWilayah(dusun)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="bg-surface rounded-2xl border border-line p-8 text-center text-xs text-ink-muted">
+                Tidak ada kedusunan yang cocok dengan pencarian &ldquo;{search}
+                &rdquo;.
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1260,6 +1536,89 @@ export default function AdminDashboardClient({
                   className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? 'Menyimpan...' : 'Simpan Data'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL EDIT KEPALA KEWILAYAHAN */}
+      {wilayahModalOpen && editingDusun && (
+        <div
+          onClick={() => setWilayahModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface rounded-2xl border border-line shadow-lift w-full max-w-md p-6 space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <h3 className="font-display font-bold text-lg text-ink">
+                Edit Kepala Kewilayahan
+              </h3>
+              <button
+                type="button"
+                onClick={() => setWilayahModalOpen(false)}
+                className="p-1.5 rounded-lg text-ink-muted hover:bg-cream-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveWilayah} className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-cream-50 border border-line space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-semibold ${editingDusun.badgeClass}`}
+                  >
+                    {editingDusun.label}
+                  </span>
+                  <span className="text-ink-muted flex items-center gap-1">
+                    <MapPin className="w-3 h-3" /> {editingDusun.kampung}
+                  </span>
+                </div>
+                <p className="font-display font-bold text-sm text-ink">
+                  {editingDusun.namaDusun}
+                </p>
+                <p className="text-[11px] text-primary-700">
+                  Kelompok Tani: &ldquo;{editingDusun.kelompokTani}&rdquo;
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Nama Kepala Kewilayahan *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={wilayahNama}
+                  onChange={(e) => setWilayahNama(e.target.value)}
+                  placeholder={`Contoh: ${editingDusun.defaultKepala}`}
+                  className="w-full px-3.5 py-2 rounded-xl bg-cream-50 border border-line text-xs sm:text-sm text-ink focus:outline-none focus:border-primary-600"
+                />
+                <p className="text-[11px] text-ink-muted mt-1">
+                  Nama ini langsung ditampilkan pada kartu{' '}
+                  <strong>{editingDusun.namaDusun}</strong> di halaman Profil
+                  Desa.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setWilayahModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-soft hover:bg-cream-100 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </button>
               </div>
             </form>
