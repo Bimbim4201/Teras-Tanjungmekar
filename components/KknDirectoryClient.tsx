@@ -48,7 +48,7 @@ const INSTAGRAM_KKN = 'kkn56_tanjungmekar';
 const TIKTOK_KKN = 'kkn56_tanjungmekar';
 
 const DPL_DATA: AnggotaKKN = {
-  nama: 'Anisa Dwi Utami, S.T., M.Gizi',
+  nama: 'Annisa Dwi Utami, S.T., M.Gizi',
   jabatan: 'Dewan Pembimbing Lapangan',
   nuptk: '7147771672230343',
   prodi: 'Pembimbing KKN Kelompok 56',

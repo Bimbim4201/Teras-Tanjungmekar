@@ -3,7 +3,16 @@ import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { MapPin, Users, Building2 } from 'lucide-react';
 
-const fallbackPerangkat = [
+type DusunKey = 'I' | 'II' | 'III';
+
+interface PerangkatItem {
+  id: string;
+  jabatan: string;
+  nama: string;
+  urutan: number;
+}
+
+const fallbackPerangkat: PerangkatItem[] = [
   { id: '1', jabatan: 'Kepala Desa', nama: 'Ade Lukmanul Hakim, A.Md', urutan: 1 },
   { id: '2', jabatan: 'Sekretaris Desa', nama: 'Rina Yulianti', urutan: 2 },
   { id: '3', jabatan: 'Kaur TU & Umum', nama: 'Wina Nurfauziah', urutan: 3 },
@@ -12,15 +21,202 @@ const fallbackPerangkat = [
   { id: '6', jabatan: 'Kasi Pemerintahan', nama: 'Wartiwan', urutan: 6 },
   { id: '7', jabatan: 'Kasi Kesejahteraan', nama: "Umar As'ari", urutan: 7 },
   { id: '8', jabatan: 'Kasi Pelayanan', nama: 'Jamaludin Latif', urutan: 8 },
+  { id: '9', jabatan: 'Staff Umum', nama: 'Indri Anggraeni', urutan: 9 },
 ];
 
-async function StrukturPerangkatCard() {
-  await connection();
-  const dbList = await prisma.perangkatDesa.findMany({
-    orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
-  });
+const DUSUN_LIST: {
+  key: DusunKey;
+  label: string;
+  badgeClass: string;
+  kampung: string;
+  namaDusun: string;
+  defaultKepala: string;
+  kelompokTani: string;
+}[] = [
+  {
+    key: 'I',
+    label: 'Kedusunan I',
+    badgeClass: 'bg-primary-50 text-primary-700',
+    kampung: 'Kp. Muhara',
+    namaDusun: 'Dusun Muhara',
+    defaultKepala: 'Acep Gunawan',
+    kelompokTani: 'TANI MEKAR',
+  },
+  {
+    key: 'II',
+    label: 'Kedusunan II',
+    badgeClass: 'bg-gold-300/30 text-ink',
+    kampung: 'Kp. Jamanis',
+    namaDusun: 'Dusun Jamanis',
+    defaultKepala: 'Dadang Mandar',
+    kelompokTani: 'KELTAPENIS',
+  },
+  {
+    key: 'III',
+    label: 'Kedusunan III',
+    badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+    kampung: 'Kp. Rajamandala',
+    namaDusun: 'Dusun Rajamandala',
+    defaultKepala: 'Mamat',
+    kelompokTani: 'HITAPERA',
+  },
+];
 
-  const perangkat = dbList.length > 0 ? dbList : fallbackPerangkat;
+const KEWILAYAHAN_REGEX = /kepala\s*kewilayahan|kewilayahan|kepala\s*dusun|\bkadus\b/i;
+
+function isKepalaKewilayahan(jabatan: string): boolean {
+  return KEWILAYAHAN_REGEX.test(jabatan);
+}
+
+function getDusunKey(jabatan: string): DusunKey | null {
+  const j = jabatan.toLowerCase();
+  if (!isKepalaKewilayahan(j)) return null;
+
+  if (j.includes('rajamandala') || /\b(iii|3)\b/.test(j)) return 'III';
+  if (j.includes('jamanis') || /\b(ii|2)\b/.test(j)) return 'II';
+  if (j.includes('muhara') || /\b(i|1)\b/.test(j)) return 'I';
+  return null;
+}
+
+function PembagianAdministrasiSection({
+  kepalaMap,
+}: {
+  kepalaMap?: Map<DusunKey, string>;
+}) {
+  return (
+    <section className="space-y-4">
+      <h2 className="font-display font-bold text-xl text-ink">
+        Pembagian Administrasi: 3 Kedusunan, 6 RW &amp; 22 RT
+      </h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {DUSUN_LIST.map((dusun) => {
+          const namaKepala = kepalaMap?.get(dusun.key) ?? dusun.defaultKepala;
+
+          return (
+            <div
+              key={dusun.key}
+              className="bg-surface rounded-2xl border border-line p-5 space-y-2"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span
+                  className={`px-2.5 py-0.5 rounded-md font-semibold ${dusun.badgeClass}`}
+                >
+                  {dusun.label}
+                </span>
+                <span className="text-ink-muted flex items-center gap-1">
+                  <MapPin className="w-3 h-3" /> {dusun.kampung}
+                </span>
+              </div>
+              <h3 className="font-display font-bold text-lg text-ink">
+                {dusun.namaDusun}
+              </h3>
+              <p className="text-xs text-ink-muted">
+                Kepala Kewilayahan:{' '}
+                <strong className="text-ink">{namaKepala}</strong>
+              </p>
+              <p className="text-[11px] text-primary-700 pt-2 border-t border-line">
+                Kelompok Tani: &ldquo;{dusun.kelompokTani}&rdquo;
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function DemografiCard() {
+  return (
+    <div className="bg-surface rounded-2xl border border-line p-6 sm:p-7 space-y-5">
+      <div className="flex items-start gap-3">
+        <Users className="w-5 h-5 text-primary-600 shrink-0 mt-0.5" />
+        <div>
+          <h2 className="font-display font-bold text-lg text-ink">
+            Demografi &amp; Mata Pencaharian
+          </h2>
+          <p className="text-xs text-ink-muted">
+            Total 3.908 Jiwa (1.958 Laki-laki &bull; 1.950 Perempuan) &bull;
+            1.390 KK
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 text-center">
+        <div className="p-3 rounded-xl bg-cream-50 border border-line">
+          <p className="font-display font-bold text-xl text-primary-700">
+            1.958
+          </p>
+          <p className="text-[11px] text-ink-muted">Laki-laki (50,1%)</p>
+        </div>
+        <div className="p-3 rounded-xl bg-cream-50 border border-line">
+          <p className="font-display font-bold text-xl text-bumi-600">1.950</p>
+          <p className="text-[11px] text-ink-muted">Perempuan (49,9%)</p>
+        </div>
+        <div className="p-3 rounded-xl bg-cream-50 border border-line">
+          <p className="font-display font-bold text-xl text-ink">1.390</p>
+          <p className="text-[11px] text-ink-muted">Kepala Keluarga</p>
+        </div>
+      </div>
+
+      <div className="space-y-3 pt-1 text-xs">
+        <div>
+          <div className="flex justify-between mb-1">
+            <span className="text-ink-soft">Buruh Tani</span>
+            <span className="font-bold text-ink">685 Orang</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-cream-100">
+            <div className="h-full bg-primary-600 rounded-full w-[85%]" />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between mb-1">
+            <span className="text-ink-soft">
+              Pedagang / Wiraswasta / Pengusaha (Basis UMKM)
+            </span>
+            <span className="font-bold text-ink">350 Orang</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-cream-100">
+            <div className="h-full bg-gold-500 rounded-full w-[55%]" />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between mb-1">
+            <span className="text-ink-soft">Petani</span>
+            <span className="font-bold text-ink">175 Orang</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-cream-100">
+            <div className="h-full bg-primary-500 rounded-full w-[32%]" />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between mb-1">
+            <span className="text-ink-soft">
+              PNS (32) &bull; Karyawan Swasta (30) &bull; Guru Swasta (15)
+            </span>
+            <span className="font-bold text-ink">77 Orang</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-cream-100">
+            <div className="h-full bg-langit-500 rounded-full w-[18%]" />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between mb-1">
+            <span className="text-ink-soft">
+              Supir (10) &bull; Tukang Kayu (10) &bull; Pengrajin (6) &bull;
+              Penjahit (5) &bull; Montir (4)
+            </span>
+            <span className="font-bold text-ink">35 Orang</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-cream-100">
+            <div className="h-full bg-bumi-600 rounded-full w-[10%]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StrukturPerangkatCard({ perangkat }: { perangkat: PerangkatItem[] }) {
   const kepala = perangkat[0];
   const anggota = perangkat.slice(1);
 
@@ -63,6 +259,41 @@ async function StrukturPerangkatCard() {
         ))}
       </div>
     </div>
+  );
+}
+
+async function DynamicWilayahDanStruktur() {
+  await connection();
+  const dbList = await prisma.perangkatDesa.findMany({
+    orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const kepalaMap = new Map<DusunKey, string>();
+  const perangkatUtama: PerangkatItem[] = [];
+
+  for (const item of dbList) {
+    if (isKepalaKewilayahan(item.jabatan)) {
+      const key = getDusunKey(item.jabatan);
+      if (key && !kepalaMap.has(key)) {
+        kepalaMap.set(key, item.nama);
+      }
+    } else {
+      perangkatUtama.push(item);
+    }
+  }
+
+  const perangkatTampil =
+    perangkatUtama.length > 0 ? perangkatUtama : fallbackPerangkat;
+
+  return (
+    <>
+      <PembagianAdministrasiSection kepalaMap={kepalaMap} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <DemografiCard />
+        <StrukturPerangkatCard perangkat={perangkatTampil} />
+      </div>
+    </>
   );
 }
 
@@ -224,182 +455,31 @@ export default function ProfilDesaPage() {
                 <p className="font-display font-bold text-2xl text-bumi-600">
                   1
                 </p>
-                <p className="text-[11px] text-ink-muted mt-0.5">Layanan Bank</p>
+                <p className="text-[11px] text-ink-muted mt-0.5">
+                  Layanan Bank
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
-      {/* Pembagian Administrasi */}
-      <section className="space-y-4">
-        <h2 className="font-display font-bold text-xl text-ink">
-          Pembagian Administrasi: 3 Kedusunan, 6 RW &amp; 22 RT
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-surface rounded-2xl border border-line p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="px-2.5 py-0.5 rounded-md bg-primary-50 text-primary-700 font-semibold">
-                Kedusunan I
-              </span>
-              <span className="text-ink-muted flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> Kp. Muhara
-              </span>
-            </div>
-            <h3 className="font-display font-bold text-lg text-ink">
-              Dusun Muhara
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Kepala Kewilayahan: <strong className="text-ink">Acep Gunawan</strong>
-            </p>
-            <p className="text-[11px] text-primary-700 pt-2 border-t border-line">
-              Kelompok Tani: &ldquo;TANI MEKAR&rdquo;
-            </p>
-          </div>
 
-          <div className="bg-surface rounded-2xl border border-line p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="px-2.5 py-0.5 rounded-md bg-gold-300/30 text-ink font-semibold">
-                Kedusunan II
-              </span>
-              <span className="text-ink-muted flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> Kp. Jamanis
-              </span>
-            </div>
-            <h3 className="font-display font-bold text-lg text-ink">
-              Dusun Jamanis
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Kepala Kewilayahan:{' '}
-              <strong className="text-ink">Dadang Mandar</strong>
-            </p>
-            <p className="text-[11px] text-primary-700 pt-2 border-t border-line">
-              Kelompok Tani: &ldquo;KELTAPENIS&rdquo;
-            </p>
-          </div>
-
-          <div className="bg-surface rounded-2xl border border-line p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="px-2.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold">
-                Kedusunan III
-              </span>
-              <span className="text-ink-muted flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> Kp. Rajamandala
-              </span>
-            </div>
-            <h3 className="font-display font-bold text-lg text-ink">
-              Dusun Rajamandala
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Kepala Kewilayahan: <strong className="text-ink">Mamat</strong>
-            </p>
-            <p className="text-[11px] text-primary-700 pt-2 border-t border-line">
-              Kelompok Tani: &ldquo;HITAPERA&rdquo;
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Demografi & Struktur Pemerintahan Desa */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-surface rounded-2xl border border-line p-6 sm:p-7 space-y-5">
-          <div className="flex items-start gap-3">
-            <Users className="w-5 h-5 text-primary-600 shrink-0 mt-0.5" />
-            <div>
-              <h2 className="font-display font-bold text-lg text-ink">
-                Demografi &amp; Mata Pencaharian
-              </h2>
-              <p className="text-xs text-ink-muted">
-                Total 3.908 Jiwa (1.958 Laki-laki &bull; 1.950 Perempuan) &bull;
-                1.390 KK
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="p-3 rounded-xl bg-cream-50 border border-line">
-              <p className="font-display font-bold text-xl text-primary-700">
-                1.958
-              </p>
-              <p className="text-[11px] text-ink-muted">Laki-laki (50,1%)</p>
-            </div>
-            <div className="p-3 rounded-xl bg-cream-50 border border-line">
-              <p className="font-display font-bold text-xl text-bumi-600">
-                1.950
-              </p>
-              <p className="text-[11px] text-ink-muted">Perempuan (49,9%)</p>
-            </div>
-            <div className="p-3 rounded-xl bg-cream-50 border border-line">
-              <p className="font-display font-bold text-xl text-ink">1.390</p>
-              <p className="text-[11px] text-ink-muted">Kepala Keluarga</p>
-            </div>
-          </div>
-
-          <div className="space-y-3 pt-1 text-xs">
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-ink-soft">Buruh Tani</span>
-                <span className="font-bold text-ink">685 Orang</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-cream-100">
-                <div className="h-full bg-primary-600 rounded-full w-[85%]" />
+      {/* Pembagian Administrasi (Dinamis) & Demografi + Struktur Pemerintahan */}
+      <Suspense
+        fallback={
+          <>
+            <PembagianAdministrasiSection />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <DemografiCard />
+              <div className="bg-surface rounded-2xl border border-line p-6 text-xs text-ink-muted">
+                Memuat struktur pemerintahan desa...
               </div>
             </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-ink-soft">
-                  Pedagang / Wiraswasta / Pengusaha (Basis UMKM)
-                </span>
-                <span className="font-bold text-ink">350 Orang</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-cream-100">
-                <div className="h-full bg-gold-500 rounded-full w-[55%]" />
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-ink-soft">Petani</span>
-                <span className="font-bold text-ink">175 Orang</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-cream-100">
-                <div className="h-full bg-primary-500 rounded-full w-[32%]" />
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-ink-soft">
-                  PNS (32) &bull; Karyawan Swasta (30) &bull; Guru Swasta (15)
-                </span>
-                <span className="font-bold text-ink">77 Orang</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-cream-100">
-                <div className="h-full bg-langit-500 rounded-full w-[18%]" />
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-ink-soft">
-                  Supir (10) &bull; Tukang Kayu (10) &bull; Pengrajin (6) &bull;
-                  Penjahit (5) &bull; Montir (4)
-                </span>
-                <span className="font-bold text-ink">35 Orang</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-cream-100">
-                <div className="h-full bg-bumi-600 rounded-full w-[10%]" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="bg-surface rounded-2xl border border-line p-6 text-xs text-ink-muted">
-              Memuat struktur pemerintahan desa...
-            </div>
-          }
-        >
-          <StrukturPerangkatCard />
-        </Suspense>
-      </div>
+          </>
+        }
+      >
+        <DynamicWilayahDanStruktur />
+      </Suspense>
     </div>
   );
 }

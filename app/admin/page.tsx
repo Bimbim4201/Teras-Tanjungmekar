@@ -14,6 +14,22 @@ const defaultPerangkatDesa = [
   { jabatan: 'Kasi Pemerintahan', nama: 'Wartiwan', urutan: 6 },
   { jabatan: 'Kasi Kesejahteraan', nama: "Umar As'ari", urutan: 7 },
   { jabatan: 'Kasi Pelayanan', nama: 'Jamaludin Latif', urutan: 8 },
+  { jabatan: 'Staff Umum', nama: 'Indri Anggraeni', urutan: 9 },
+  {
+    jabatan: 'Kepala Kewilayahan I (Dusun Muhara)',
+    nama: 'Acep Gunawan',
+    urutan: 10,
+  },
+  {
+    jabatan: 'Kepala Kewilayahan II (Dusun Jamanis)',
+    nama: 'Dadang Mandar',
+    urutan: 11,
+  },
+  {
+    jabatan: 'Kepala Kewilayahan III (Dusun Rajamandala)',
+    nama: 'Mamat',
+    urutan: 12,
+  },
 ];
 
 async function AdminContent() {
