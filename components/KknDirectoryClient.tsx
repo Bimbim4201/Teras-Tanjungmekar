@@ -43,6 +43,7 @@ interface ProgramKerja {
 }
 
 const FOTO_BERSAMA = '/kkn/foto bersama.jpeg';
+const LOGO_KKN = '/logo-kkn.jpg';
 const EMAIL_KKN = 'tanjungmekarkkn56@gmail.com';
 const INSTAGRAM_KKN = 'kkn56_tanjungmekar';
 const TIKTOK_KKN = 'kkn56_tanjungmekar';
@@ -676,77 +677,87 @@ export default function KknDirectoryClient() {
       {/* 1. HERO PENGENALAN PROFIL */}
       <Reveal>
         <section className="space-y-6">
-          <div className="max-w-3xl space-y-3.5">
-            <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-surface border border-line text-xs font-medium text-ink-muted">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary-600" />
-              <span>Universitas Siliwangi &bull; Desa Tanjungmekar</span>
-            </div>
+          <div className="flex flex-col-reverse md:flex-row md:items-center justify-between gap-6 md:gap-10">
+            <div className="flex-1 min-w-0 max-w-3xl space-y-3.5">
+              <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-surface border border-line text-xs font-medium text-ink-muted">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary-600" />
+                <span>Universitas Siliwangi &bull; Desa Tanjungmekar</span>
+              </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-ink tracking-tight leading-[1.14]">
-              Mengenal Lebih Dekat{' '}
-              <span className="text-primary-700">KKN Kelompok 56</span>
-            </h1>
+              <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-ink tracking-tight leading-[1.14]">
+                Mengenal Lebih Dekat{' '}
+                <span className="text-primary-700">KKN Kelompok 56</span>
+              </h1>
 
-            <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-              Tim mahasiswa lintas program studi Universitas Siliwangi yang
-              berkolaborasi bersama Pemerintah Desa Tanjungmekar dalam
-              pengembangan portal UMKM{' '}
-              <strong className="font-semibold text-ink">
-                Teras Tanjungmekar
-              </strong>{' '}
-              serta berbagai program pemberdayaan masyarakat.
-            </p>
+              <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
+                Tim mahasiswa lintas program studi Universitas Siliwangi yang
+                berkolaborasi bersama Pemerintah Desa Tanjungmekar dalam
+                pengembangan portal UMKM{' '}
+                <strong className="font-semibold text-ink">
+                  Teras Tanjungmekar
+                </strong>{' '}
+                serta berbagai program pemberdayaan masyarakat.
+              </p>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-soft pt-0.5">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-primary-700" />
-                <span>5 – 31 Desember 2026</span>
-              </span>
-              <a
-                href={`mailto:${EMAIL_KKN}`}
-                className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5 text-bumi-600" />
-                <span>{EMAIL_KKN}</span>
-              </a>
-              {igKknUrl && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-soft pt-0.5">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-primary-700" />
+                  <span>5 – 31 Desember 2026</span>
+                </span>
                 <a
-                  href={igKknUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`mailto:${EMAIL_KKN}`}
                   className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
                 >
-                  <InstagramIcon className="w-3.5 h-3.5 text-primary-700" />
-                  <span>IG: @{INSTAGRAM_KKN.replace(/^@/, '')}</span>
+                  <Mail className="w-3.5 h-3.5 text-bumi-600" />
+                  <span>{EMAIL_KKN}</span>
                 </a>
-              )}
-              {tiktokKknUrl && (
+                {igKknUrl && (
+                  <a
+                    href={igKknUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
+                  >
+                    <InstagramIcon className="w-3.5 h-3.5 text-primary-700" />
+                    <span>IG: @{INSTAGRAM_KKN.replace(/^@/, '')}</span>
+                  </a>
+                )}
+                {tiktokKknUrl && (
+                  <a
+                    href={tiktokKknUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
+                  >
+                    <TikTokIcon className="w-3.5 h-3.5 text-primary-700" />
+                    <span>TikTok: @{TIKTOK_KKN.replace(/^@/, '')}</span>
+                  </a>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
-                  href={tiktokKknUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-primary-700 transition-colors"
+                  href="#proker"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
-                  <TikTokIcon className="w-3.5 h-3.5 text-primary-700" />
-                  <span>TikTok: @{TIKTOK_KKN.replace(/^@/, '')}</span>
+                  <span>Lihat Program Kerja</span>
+                  <ArrowRight className="w-4 h-4" />
                 </a>
-              )}
+                <a
+                  href="#struktur"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-surface hover:bg-cream-100 border border-line text-ink text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  <span>Daftar Anggota</span>
+                </a>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href="#proker"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs sm:text-sm font-semibold transition-colors"
-              >
-                <span>Lihat Program Kerja</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#struktur"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-surface hover:bg-cream-100 border border-line text-ink text-xs sm:text-sm font-semibold transition-colors"
-              >
-                <span>Daftar Anggota</span>
-              </a>
+            <div className="mx-auto md:mx-0 w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full overflow-hidden border-2 border-line bg-white shadow-card shrink-0">
+              <img
+                src={LOGO_KKN}
+                alt="Logo KKN Kelompok 56 Universitas Siliwangi — Desa Tanjungmekar"
+                className="w-full h-full object-cover scale-[1.12]"
+              />
             </div>
           </div>
 
